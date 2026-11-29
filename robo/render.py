@@ -68,11 +68,15 @@ def luz(saida):
     return saida
 
 
-def montar(r, imagens, voz, musica, saida, tmp, semente=0):
+def montar(r, imagens, voz, musica, saida, tmp, semente=0, em_ordem=False):
     tmp = Path(tmp); tmp.mkdir(parents=True, exist_ok=True)
     dv = dur(voz); total = dv + 3.2
-    n = max(3, min(len(imagens), int(total // 9) + 1)); rnd = random.Random(semente)
-    imgs = imagens[:]; rnd.shuffle(imgs); imgs = (imgs * 3)[:n]
+    rnd = random.Random(semente)
+    if em_ordem:   # imagens originais do próprio vídeo: na ordem da oração, cada uma uma vez só
+        imgs = imagens[:]; n = len(imgs)
+    else:
+        n = max(3, min(len(imagens), int(total // 9) + 1))
+        imgs = imagens[:]; rnd.shuffle(imgs); imgs = (imgs * 3)[:n]
     seg = total / n + 1.0; xf = 1.0
     ent, fc = [], ""
     for i, im in enumerate(imgs):
@@ -95,4 +99,45 @@ def montar(r, imagens, voz, musica, saida, tmp, semente=0):
     run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida])
+    return saida
+
+
+def capa(r, imagem, saida):
+    """Capa do vídeo: o retrato de Jesus + horário da oração em cima + título grande embaixo (fonte Lora)."""
+    from PIL import ImageFont
+    im = Image.open(imagem).convert("RGB")
+    esc = max(W / im.width, H / im.height)
+    im = im.resize((int(im.width * esc) + 1, int(im.height * esc) + 1))
+    im = im.crop(((im.width - W) // 2, (im.height - H) // 2, (im.width - W) // 2 + W, (im.height - H) // 2 + H))
+    sombra = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ds = ImageDraw.Draw(sombra)
+    ds.rectangle((0, 0, W, 330), fill=(0, 0, 0, 120)); ds.rectangle((0, H - 760, W, H), fill=(0, 0, 0, 150))
+    im = Image.alpha_composite(im.convert("RGBA"), sombra.filter(ImageFilter.GaussianBlur(70))).convert("RGB")
+    d = ImageDraw.Draw(im)
+    fonte = str(Path(FONTES) / "Lora-Variable.ttf")
+    rotulo = {"manha": "ORAÇÃO DA MANHÃ", "tarde": "ORAÇÃO DA TARDE", "noite": "ORAÇÃO DA NOITE"}.get(r.get("periodo"), "ORAÇÃO")
+    f1 = ImageFont.truetype(fonte, 70)
+    try:
+        f1.set_variation_by_axes([700])
+    except Exception:
+        pass
+    w = d.textlength(rotulo, font=f1); d.text(((W - w) / 2, 150), rotulo, font=f1, fill=(255, 216, 128), stroke_width=3, stroke_fill=(40, 20, 0))
+    palavras = r["titulo"].upper().split(); linhas, atual = [], ""
+    tam = 128
+    f2 = ImageFont.truetype(fonte, tam)
+    try:
+        f2.set_variation_by_axes([700])
+    except Exception:
+        pass
+    for p in palavras:
+        teste = (atual + " " + p).strip()
+        if d.textlength(teste, font=f2) > W - 120 and atual:
+            linhas.append(atual); atual = p
+        else:
+            atual = teste
+    linhas.append(atual)
+    y = H - 230 - len(linhas) * (tam + 18)
+    for l in linhas:
+        w = d.textlength(l, font=f2)
+        d.text(((W - w) / 2, y), l, font=f2, fill=(255, 255, 255), stroke_width=5, stroke_fill=(30, 15, 0)); y += tam + 18
+    im.save(saida, quality=88)
     return saida

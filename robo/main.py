@@ -37,8 +37,15 @@ def um_short(periodo, data, publicar=True):
     salvar(saida / "roteiro.json", r)
     voz.falar(r["texto"], saida / "voz.wav")
     trilha.gerar(saida / "trilha.wav", dur(saida / "voz.wav") + 6, semente=rnd.randint(0, 10 ** 6))
-    video = render.montar(r, imagens(periodo, rnd), saida / "voz.wav", saida / "trilha.wav", saida / "short.mp4",
-                          saida / "tmp", semente=rnd.randint(0, 10 ** 6))
+    originais = []
+    import imagens as gerador
+    if gerador.disponivel():
+        originais = gerador.criar(r, saida / "imagens")
+    if not originais:
+        print("AVISO: sem imagens originais hoje (Cloudflare indisponível) — usando o acervo")
+    video = render.montar(r, originais or imagens(periodo, rnd), saida / "voz.wav", saida / "trilha.wav", saida / "short.mp4",
+                          saida / "tmp", semente=rnd.randint(0, 10 ** 6), em_ordem=bool(originais))
+    capa_img = render.capa(r, originais[0], saida / "capa.jpg") if originais else None
     print(f"ok {periodo}: {r['titulo']} ({dur(video):.1f}s)")
     if not publicar:
         return r, None
@@ -56,6 +63,12 @@ def um_short(periodo, data, publicar=True):
     from youtube import enviar
     from datetime import timezone
     vid = enviar(video, titulo, desc, tags, quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if capa_img:
+        try:
+            from youtube import capa
+            capa(vid, capa_img)
+        except Exception as e:
+            print("AVISO capa não enviada:", e)
     try:
         import playlists
         if playlists.adicionar(vid, periodo):

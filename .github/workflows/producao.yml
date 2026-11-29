@@ -31,6 +31,8 @@ jobs:
           MODO: ${{ github.event.inputs.modo }}
           BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
           GEMINI_PROPRIA: ${{ secrets.GEMINI_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
           eval "$(python3 -c "import json,os,shlex;d=json.loads(os.environ['SEGREDOS']);print('\n'.join(f'export {k}={shlex.quote(str(v))}' for k,v in d.items()))")"
@@ -40,7 +42,9 @@ jobs:
         if: always()
         with:
           name: videos
-          path: saida/**/short.mp4
+          path: |
+            saida/**/short.mp4
+            saida/**/capa.jpg
           retention-days: 3
       - name: Salvar estado
         if: always()

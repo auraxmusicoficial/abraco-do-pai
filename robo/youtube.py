@@ -13,7 +13,7 @@ def enviar(arquivo, titulo, descricao, tags, publicar_em_iso, categoria="22"):
     meta = {"snippet": {"title": titulo[:100], "description": descricao[:4900], "tags": tags[:15], "categoryId": categoria,
                         "defaultLanguage": "pt-BR", "defaultAudioLanguage": "pt-BR"},
             "status": {"privacyStatus": "private", "publishAt": publicar_em_iso, "selfDeclaredMadeForKids": False,
-                       "embeddable": True}}
+                       "embeddable": True, "containsSyntheticMedia": True}}   # imagens criadas por IA: marcado como conteúdo sintético
     dados = open(arquivo, "rb").read()
     req = urllib.request.Request(
         "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&notifySubscribers=true",
@@ -23,3 +23,11 @@ def enviar(arquivo, titulo, descricao, tags, publicar_em_iso, categoria="22"):
     up = urllib.request.Request(url, dados, {"Content-Type": "video/mp4"}, method="PUT")
     vid = json.load(urllib.request.urlopen(up, timeout=600))["id"]
     return vid
+
+
+def capa(vid, arquivo):
+    """Envia a capa personalizada (precisa do canal verificado por telefone)."""
+    tok = token()
+    req = urllib.request.Request(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
+                                 open(arquivo, "rb").read(), {"Authorization": "Bearer " + tok, "Content-Type": "image/jpeg"})
+    urllib.request.urlopen(req, timeout=120).read()
