@@ -1,11 +1,13 @@
 """Produção diária do Abraço do Pai — 100% sem Claude (GitHub Actions + IA grátis).
 python3 robo/main.py            -> faz os 3 Shorts do dia (manhã 7h, tarde 12h, noite 20h) e agenda no YouTube
 python3 robo/main.py teste      -> faz 1 Short e NÃO publica (fica em saida/)"""
+import subprocess
 import glob, json, os, random, sys, traceback, urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from comum import BRT, EST, RAIZ, dur, ler, salvar
 import render, roteiro, trilha, voz
+from youtube import ja_agendado
 
 HORARIOS = {"manha": "07:00", "tarde": "12:00", "noite": "20:00"}
 FIXAS = "#oração #deus #jesus #fé"
@@ -60,7 +62,7 @@ def um_short(periodo, data, publicar=True):
             f"📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
     tags = ["oração", "oração do dia", "deus", "jesus", "fé", r["tema"], {"manha": "oração da manhã", "tarde": "oração da tarde",
             "noite": "oração da noite"}[periodo], "abraço do pai"]
-    from youtube import enviar
+    from youtube import enviar, ja_agendado
     from datetime import timezone
     vid = enviar(video, titulo, desc, tags, quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     if capa_img:
@@ -89,6 +91,9 @@ def um_short(periodo, data, publicar=True):
     reg.append({"data": data, "periodo": periodo, "quando": quando.isoformat(), "video_id": vid, "titulo": titulo, "buffer": redes_ids,
                 "tema": r["tema"], "versiculo": r.get("versiculo_ref"), "duracao": round(dur(video), 1)})
     salvar(EST / "publicacoes.json", reg)
+    # salva no GitHub na hora (não só no fim), para outra rodada do robô ver que este horário já foi feito
+    subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: registro' "
+                   "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
     return r, vid
 
 
@@ -100,6 +105,15 @@ def main():
         ja = [p for p in ler(EST / "publicacoes.json", []) if p["data"] == data and p["periodo"] == periodo]
         if ja and not teste:
             print("já feito:", periodo); continue
+        if not teste:   # trava 2: outra rodada do robô pode ter feito e ainda não salvo — confere direto no YouTube
+            hh, mm = map(int, HORARIOS[periodo].split(":"))
+            alvo = datetime.strptime(data, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT).astimezone(timezone.utc)
+            try:
+                existe = ja_agendado(alvo.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            except Exception as e:
+                existe = None; print("AVISO não consegui conferir o YouTube:", e)
+            if existe:
+                print("já existe no YouTube para", periodo, ":", existe); continue
         try:
             r, vid = um_short(periodo, data, publicar=not teste)
             feitos.append(f"{HORARIOS[periodo]} {r['titulo']}")

@@ -31,3 +31,23 @@ def capa(vid, arquivo):
     req = urllib.request.Request(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
                                  open(arquivo, "rb").read(), {"Authorization": "Bearer " + tok, "Content-Type": "image/jpeg"})
     urllib.request.urlopen(req, timeout=120).read()
+
+
+def ja_agendado(publicar_em_iso):
+    """Trava contra duplicado: já existe no canal um vídeo agendado (ou publicado) para esse mesmo horário?"""
+    from datetime import datetime
+    tok = token(); H = {"Authorization": "Bearer " + tok}
+    g = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=60))
+    up = g("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true")["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    ids = ",".join(i["contentDetails"]["videoId"] for i in g(
+        f"https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=15&playlistId={up}")["items"])
+    alvo = datetime.fromisoformat(publicar_em_iso.replace("Z", "+00:00"))
+    for v in g(f"https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id={ids}")["items"]:
+        st = v["status"]
+        if st.get("publishAt") and datetime.fromisoformat(st["publishAt"].replace("Z", "+00:00")) == alvo:
+            return v["snippet"]["title"]
+        if st["privacyStatus"] == "public":
+            pub = datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+            if abs((pub - alvo).total_seconds()) < 40 * 60:
+                return v["snippet"]["title"]
+    return None
