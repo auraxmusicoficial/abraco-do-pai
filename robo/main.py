@@ -58,9 +58,9 @@ def um_short(periodo, data, publicar=True):
     tags_hash = " ".join(h if h.startswith("#") else "#" + h for h in r.get("hashtags", []))
     titulo = f"{r['titulo']} 🙏 {FIXAS}"[:100]
     desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
-            f"👍 Curta e compartilhe com quem precisa desta oração.\n🔔 Inscreva-se para orar com a gente todos os dias.\n\n"
+            f"👍 Curta e compartilhe com quem precisa desta oração.\n🔔 Siga e inscreva-se no canal para receber uma oração todos os dias.\n\n"
             f"📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
-    tags = ["oração", "oração do dia", "deus", "jesus", "fé", r["tema"], {"manha": "oração da manhã", "tarde": "oração da tarde",
+    tags = ["oração", "oração do dia", "deus", "jesus", "fé", r["tema"], r.get("nome_oracao", "").lower(), {"manha": "oração da manhã", "tarde": "oração da tarde",
             "noite": "oração da noite"}[periodo], "abraço do pai"]
     from youtube import enviar, ja_agendado
     from datetime import timezone
@@ -83,7 +83,7 @@ def um_short(periodo, data, publicar=True):
             import redes
             url = redes.hospedar(video, data, f"{periodo}.mp4")
             legenda = (f"{r['titulo']} 🙏\n\n{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o de quem você quer "
-                       f"abençoar.\n📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
+                       f"abençoar.\n🔔 Siga o canal para receber uma oração todos os dias.\n📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
             redes_ids = redes.agendar(url, legenda, r["titulo"] + " 🙏", quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
         except Exception as e:
             print("AVISO Instagram/TikTok falhou (YouTube ok):", e)

@@ -4,59 +4,86 @@ import json, random
 from comum import EST, ler, salvar
 from ia import gerar
 
-TEMAS = ["ansiedade e paz no coração", "cura e saúde", "proteção da família", "provisão e trabalho", "gratidão",
-         "força para não desistir", "perdão e recomeço", "filhos e netos", "sono tranquilo e descanso", "casamento e lar",
-         "libertação do medo", "esperança em dias difíceis", "luto e consolo", "sabedoria nas decisões",
-         "fé que move montanhas", "portas abertas", "proteção na estrada e no dia", "amor de Deus que acolhe",
-         "milagre na vida financeira", "paz na mente antes de dormir"]
+# (nome da oração — vira o título e é o que as pessoas buscam, tema para a IA)
+ORACOES = [("Oração de Cura", "cura e saúde do corpo"), ("Oração de Libertação", "libertação de tudo o que prende e oprime"),
+           ("Oração para Abrir os Caminhos", "portas e caminhos abertos"), ("Oração pela Família", "proteção e união da família"),
+           ("Oração de Proteção", "proteção de Deus no dia e na estrada"), ("Oração contra a Ansiedade", "ansiedade e paz no coração"),
+           ("Oração pela Vida Financeira", "provisão, dívidas e milagre financeiro"), ("Oração de Gratidão", "gratidão a Deus"),
+           ("Oração pelos Filhos", "filhos e netos"), ("Oração pelo Casamento", "casamento e lar"),
+           ("Oração do Perdão", "perdão e recomeço"), ("Oração de Consolo", "luto, dor e consolo"),
+           ("Oração da Fé", "fé que move montanhas"), ("Oração pelo Emprego", "trabalho e emprego"),
+           ("Oração de Força", "força para não desistir"), ("Oração da Sabedoria", "sabedoria nas decisões"),
+           ("Oração da Esperança", "esperança em dias difíceis"), ("Oração contra o Medo", "libertação do medo"),
+           ("Oração do Amor de Deus", "amor de Deus que acolhe"), ("Oração por um Milagre", "milagre na vida")]
+NOITE = [("Oração para Dormir em Paz", "sono tranquilo e descanso"), ("Oração da Noite", "entregar o dia a Deus e descansar"),
+         ("Oração para Acalmar a Mente", "paz na mente antes de dormir"), ("Oração de Proteção da Noite", "proteção durante a noite")]
 PERIODO = {"manha": ("nesta manhã", "bom dia"), "tarde": ("nesta tarde", "boa tarde"), "noite": ("nesta noite", "boa noite")}
 
-SISTEMA = """Você escreve orações curtas para o canal cristão "Abraço do Pai" (YouTube Shorts), em português do Brasil.
+SISTEMA = """Você escreve orações curtas para o canal cristão "Abraço do Pai" (Shorts/Reels/TikTok), em português do Brasil.
 Quem fala é um NARRADOR que ora pela pessoa (NUNCA fale como se fosse Jesus ou Deus em primeira pessoa).
 Tom: manso, acolhedor, reverente, nunca agressivo, nunca promessas absolutas de cura ou dinheiro, nada de medo ou culpa.
-Estrutura: 1) comece SEMPRE com a saudação certa do horário ("{saudacao}...") e a pergunta gentil "Posso orar por você
-{periodo}?"; 2) convite para escrever nos comentários O SEU NOME e o nome de quem mais a pessoa quer abençoar; 3) a oração em si, falando com Deus ("Senhor...", "Pai..."), citando com
-palavras próprias UM versículo (diga a referência POR EXTENSO para a voz ler bem, ex.: "como diz o Salmo vinte e três", "Filipenses, capítulo quatro, versículo sete"); 4) agradecimento e "Amém"; 5) convite
-curto e carinhoso para curtir e compartilhar com quem precisa. Frases curtas, com pausas (use reticências ... ).
-Sem emojis no texto falado."""
+Estrutura:
+1) ABERTURA DIFERENTE A CADA VÍDEO, ligada ao tema, falando direto com quem precisa (ex.: "Se você está cansado de lutar sozinho,
+   esta oração de libertação é para você...", "Tem alguém na sua casa precisando de cura? Então fica comigo..."). Diga o NOME DA
+   ORAÇÃO na primeira ou segunda frase. Varie o FORMATO da abertura: pergunta, frase de impacto, um versículo curto,
+   um convite ("Para tudo o que você está fazendo..."), uma palavra de ânimo — não use sempre "Se você...". NÃO comece com "Bom dia/Boa tarde/Boa noite, posso orar por você" (está repetitivo);
+   uma saudação do horário pode aparecer no meio, de forma natural, e só a do horário certo ({saudacao}).
+2) convite para escrever nos comentários O SEU NOME e o nome de quem mais a pessoa quer abençoar;
+3) a oração em si, falando com Deus ("Senhor...", "Pai..."), citando com palavras próprias UM versículo (referência POR EXTENSO
+   para a voz ler bem, ex.: "como diz o Salmo vinte e três", "Filipenses, capítulo quatro, versículo sete");
+4) agradecimento e "Amém";
+5) final: peça para compartilhar com quem precisa e para SEGUIR e SE INSCREVER NO CANAL para receber uma oração todos os dias
+   (não diga o nome da rede social — o vídeo sai em várias).
+Frases curtas, com pausas (use reticências ... ). Sem emojis no texto falado."""
 
 
 def escolher_tema(periodo):
     usados = ler(EST / "temas_usados.json", [])
-    livres = [t for t in TEMAS if t not in usados[-12:]] or TEMAS
-    if periodo == "noite":
-        livres = [t for t in livres if "sono" in t or "noite" in t or "paz" in t or "descanso" in t] or livres
-    tema = random.choice(livres)
-    salvar(EST / "temas_usados.json", (usados + [tema])[-60:])
-    return tema
+    base = NOITE + [o for o in ORACOES if "Medo" in o[0] or "Ansiedade" in o[0] or "Consolo" in o[0]] if periodo == "noite" else ORACOES
+    livres = [o for o in base if o[0] not in usados[-14:]] or base
+    nome, tema = random.choice(livres)
+    salvar(EST / "temas_usados.json", (usados + [nome])[-60:])
+    return nome, tema
 
 
 def criar(periodo="manha", tema=None, palavras=(165, 185)):
-    tema = tema or escolher_tema(periodo)
+    nome, tema = (tema, tema) if isinstance(tema, str) else (tema or escolher_tema(periodo))
     quando, saudacao = PERIODO[periodo]
-    pedido = f"""Tema: {tema}. Período: {quando} ({saudacao}).
+    aberturas = ler(EST / "aberturas.json", [])
+    pedido = f"""Nome da oração: {nome}. Tema: {tema}. Horário: {quando}.
 Escreva o texto FALADO com {palavras[0]} a {palavras[1]} palavras (o vídeo tem ~65 s com voz lenta).
+NÃO repita nenhuma destas aberturas recentes: {json.dumps(aberturas[-10:], ensure_ascii=False)}
 Responda só em JSON:
-{{"titulo": "título curto e emocional, 2 a 5 palavras, como 'Jesus te Cura Agora', 'Deus Manda te Dizer Hoje', '{saudacao.title()} Deus'",
+{{"titulo": "começa com o nome da oração e pode ter um complemento curto (máx. 6 palavras no total), ex.: '{nome}', '{nome} Hoje', '{nome} Poderosa'",
  "versiculo_ref": "SÓ com números, ex.: Salmos 23:1 ou Filipenses 4:7 (este aparece escrito na tela)",
  "frase_tela": "a ideia do versículo em até 12 palavras, com suas palavras",
  "texto": "texto falado",
- "descricao": "2 linhas para a descrição do YouTube + pedido de nome nos comentários",
- "hashtags": ["#deus", "#jesus", "#oração", "... 5 a 7 no total"]}}"""
-    sistema = SISTEMA.replace("{periodo}", quando).replace("{saudacao}", saudacao.capitalize())
+ "descricao": "2 linhas para a descrição, com o nome da oração",
+ "hashtags": ["#oração", "#deus", "#jesus", "... 5 a 7 no total, incluindo uma com o tipo da oração"]}}"""
+    sistema = SISTEMA.replace("{saudacao}", saudacao)
     errado = [x for p, (q, sd) in PERIODO.items() if p != periodo for x in (q, sd)]
+    usadas = {" ".join(a.lower().split()[:5]) for a in aberturas[-10:]}
+    primeiras = {a.lower().split()[0] for a in aberturas[-2:] if a.split()}
     for tentativa in range(4):
-        r = json.loads(gerar(pedido.replace("{periodo}", quando), sistema=sistema, json_saida=True))
+        r = json.loads(gerar(pedido, sistema=sistema, json_saida=True))
         txt = r.get("texto", "").lower()
-        ok_tam = len(txt.split()) >= palavras[0] - 15
-        ok_hora = saudacao in txt[:120] and not any(e in txt for e in errado)   # nada de "bom dia" numa oração da noite
-        ok_nome = "nome" in txt
-        if ok_tam and ok_hora and ok_nome:
+        inicio = " ".join(txt.split()[:5])
+        problemas = []
+        if len(txt.split()) < palavras[0] - 15:
+            problemas.append(f"escreva PELO MENOS {palavras[0]} palavras")
+        if any(e in txt for e in errado):
+            problemas.append("não use saudação de outro horário")
+        if txt.startswith(("bom dia", "boa tarde", "boa noite")) or "posso orar por você" in txt[:80] or inicio in usadas or (txt.split() or [""])[0] in primeiras:
+            problemas.append("comece de um jeito NOVO, ligado ao tema, sem 'bom dia/posso orar por você'")
+        if "nome" not in txt:
+            problemas.append("peça o nome da pessoa e o de quem ela quer abençoar")
+        if "inscrev" not in txt[-400:] and "siga" not in txt[-400:]:
+            problemas.append("no final peça para seguir e se inscrever no canal")
+        if not problemas:
             break
-        pedido += (f"\nATENÇÃO: refaça. Comece com '{saudacao.capitalize()}', não use saudações de outro horário, "
-                   f"peça o nome da pessoa e o de quem ela quer abençoar, e escreva pelo menos {palavras[0]} palavras.")
-        pedido += f"\nATENÇÃO: o texto anterior ficou curto demais. Escreva PELO MENOS {palavras[0]} palavras."
-    r.update({"tema": tema, "periodo": periodo})
+        pedido += "\nATENÇÃO, refaça: " + "; ".join(problemas) + "."
+    salvar(EST / "aberturas.json", (aberturas + [" ".join(r.get("texto", "").split()[:12])])[-30:])
+    r.update({"tema": tema, "nome_oracao": nome, "periodo": periodo})
     return r
 
 
