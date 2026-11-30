@@ -72,8 +72,8 @@ def montar(r, imagens, voz, musica, saida, tmp, semente=0, em_ordem=False):
     tmp = Path(tmp); tmp.mkdir(parents=True, exist_ok=True)
     dv = dur(voz); total = dv + 3.2
     rnd = random.Random(semente)
-    if em_ordem:   # imagens originais do próprio vídeo: na ordem da oração, cada uma uma vez só
-        imgs = imagens[:]; n = len(imgs)
+    if em_ordem:   # imagens originais do próprio vídeo: efeito 3D, cada uma entra quando a frase dela é falada
+        return montar_3d(r, imagens, voz, musica, saida, tmp, dv, total)
     else:
         n = max(3, min(len(imagens), int(total // 9) + 1))
         imgs = imagens[:]; rnd.shuffle(imgs); imgs = (imgs * 3)[:n]
@@ -140,4 +140,49 @@ def capa(r, imagem, saida):
         w = d.textlength(l, font=f2)
         d.text(((W - w) / 2, y), l, font=f2, fill=(255, 255, 255), stroke_width=5, stroke_fill=(30, 15, 0)); y += tam + 18
     im.save(saida, quality=88)
+    return saida
+
+
+def tempos_cenas(r, n, dv, total):
+    """Quando cada cena começa: na frase indicada em r['_inicios'] (mesmo cálculo de tempo das legendas)."""
+    fs = frases(r["texto"]); pesos = [len(f) + 8 for f in fs]; soma = sum(pesos)
+    ini_frase, acc = [], 0.4
+    for p in pesos:
+        ini_frase.append(acc); acc += dv * p / soma
+    norm = lambda x: re.sub(r"[^a-zà-ú0-9 ]", "", x.lower()).split()
+    marcas = [0.0]
+    for ini in (r.get("_inicios") or [])[1:n]:
+        alvo = norm(ini)[:4]; achou = None
+        for i, f in enumerate(fs):
+            if alvo and " ".join(norm(f)).find(" ".join(alvo)) >= 0 and ini_frase[i] > marcas[-1] + 3.5:
+                achou = ini_frase[i]; break
+        marcas.append(achou)
+    if len(marcas) < n or any(m is None for m in marcas) or any(b - a < 3.5 for a, b in zip(marcas, marcas[1:])):
+        marcas = [total * i / n for i in range(n)]   # não deu para casar: divide igual
+    return marcas
+
+
+def montar_3d(r, imagens, voz, musica, saida, tmp, dv, total):
+    import profundidade
+    n = len(imagens); xf = 0.9
+    marcas = tempos_cenas(r, n, dv, total) + [total]
+    clipes, fc, ent = [], "", []
+    for i, im in enumerate(imagens):
+        seg = marcas[i + 1] - marcas[i] + (xf if i < n - 1 else 0.2)
+        c = tmp / f"clipe{i}.mp4"
+        profundidade.clipe(im, c, seg, r.get("periodo", "manha"), semente=i * 7 + 3)
+        ent += ["-i", str(c)]
+        fc += f"[{i}:v]setsar=1,format=yuv420p,eq=saturation=0.97:gamma=1.06[v{i}];"
+    ant = "v0"
+    for i in range(1, n):
+        fc += f"[{ant}][v{i}]xfade=transition=fade:duration={xf}:offset={marcas[i]:.2f}[x{i}];"; ant = f"x{i}"
+    lz = luz(tmp / "luz.png"); ass = tmp / "leg.ass"; legenda_ass(r, dv, total, ass)
+    k = n
+    ent += ["-loop", "1", "-t", f"{total:.2f}", "-i", str(lz), "-i", str(voz), "-i", str(musica)]
+    fc += (f"[{ant}][{k}:v]overlay=0:0,trim=0:{total:.2f},ass='{ass}':fontsdir={FONTES}[v];"
+           f"[{k + 1}:a]adelay=400|400,apad[vz];[{k + 2}:a]volume=0.20,afade=t=out:st={total - 3:.2f}:d=3[mu];"
+           f"[vz][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{total:.2f}[a]")
+    run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-r", str(FPS),
+         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(saida)])
     return saida

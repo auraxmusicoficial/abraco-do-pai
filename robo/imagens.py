@@ -34,9 +34,17 @@ Describe {n} DIFFERENT painting scenes that follow the prayer from start to end.
 - Scene 1 must be a beautiful close, welcoming portrait of Jesus looking at the viewer (it becomes the thumbnail).
 - Reverent and hopeful. No crucifixion, no blood, no sadness exaggerated, no crowds bigger than 6 people.
 - Each scene: one sentence in English, concrete (who, where, action, light).
-Return JSON: {{"cenas": ["...", "..."]}}"""
-    lista = json.loads(gerar(pedido, json_saida=True, max_tokens=1500)).get("cenas", [])
-    return [c for c in lista if isinstance(c, str) and c.strip()][:n]
+- For each scene, "inicio" = the first 3 to 5 words (copied EXACTLY, in Portuguese) of the prayer sentence where this scene
+  should start showing. Scene 1 starts at the beginning of the text. Spread them through the whole prayer, in order.
+Return JSON: {{"cenas": [{{"cena": "...", "inicio": "..."}}]}}"""
+    lista = json.loads(gerar(pedido, json_saida=True, max_tokens=2000)).get("cenas", [])
+    out = []
+    for c in lista:
+        if isinstance(c, str) and c.strip():
+            out.append({"cena": c, "inicio": ""})
+        elif isinstance(c, dict) and c.get("cena"):
+            out.append({"cena": c["cena"], "inicio": c.get("inicio", "")})
+    return out[:n]
 
 
 def pintar(desc, periodo, saida, semente=None):
@@ -98,11 +106,11 @@ def criar(r, pasta, n=7):
         lista = cenas(r, n)
     except Exception as e:
         print("AVISO cenas falharam:", e); return []
-    arqs, descs = [], []
+    arqs, descs, inis = [], [], []
     for i, c in enumerate(lista):
         a = pasta / f"cena{i}.jpg"
-        if pintar(c, r["periodo"], a):
-            arqs.append(a); descs.append(c)
+        if pintar(c["cena"], r["periodo"], a):
+            arqs.append(a); descs.append(c["cena"]); inis.append(c["inicio"])
     if len(arqs) < 3:
         return []
     for ruim in sorted(conferir(arqs), reverse=True)[:3]:   # refaz 1x as com defeito; se continuar ruim, tira
@@ -110,6 +118,7 @@ def criar(r, pasta, n=7):
         if pintar(descs[ruim], r["periodo"], novo, semente=int(time.time()) % 100000) and not conferir([novo]):
             arqs[ruim] = novo
         else:
-            arqs.pop(ruim); descs.pop(ruim)
+            arqs.pop(ruim); descs.pop(ruim); inis.pop(ruim)
+    r["_inicios"] = inis   # o render usa para trocar a imagem quando a frase dela é falada
     print(f"imagens originais: {len(arqs)}")
     return [str(a) for a in arqs] if len(arqs) >= 3 else []
