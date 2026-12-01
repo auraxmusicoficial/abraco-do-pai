@@ -43,4 +43,5 @@ jobs:
           name: longa
           path: |
             saida/longa_*/capa.jpg
+            saida/longa_*/longa.mp4
           retention-days: 3
