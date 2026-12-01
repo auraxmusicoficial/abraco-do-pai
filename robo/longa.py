@@ -12,6 +12,7 @@ W, H, FPS = 1920, 1080, 30
 HORA = "18:30"
 PROIBIDO = re.compile(r"christmas|xmas|nativity|santa|ornament|halloween|easter egg|bunny|blood|zombie|skull|horror|statue of "
                       r"liberty|toy|figurine|lego|cartoon|anime|money|bitcoin|politic|flag|text|quote|typography|card|banner", re.I)
+# (as imagens escuras/assustadoras e as com cidade/prédios saem pela conferência do Gemini)
 BUSCAS_VID = ["jesus", "jesus christ", "jesus walking", "praying hands", "pray", "cross sunrise", "heaven light", "god light clouds",
               "worship", "bible", "candle light", "sunrise clouds", "dove flying", "peaceful nature light", "church light"]
 BUSCAS_IMG = ["jesus", "jesus christ", "jesus praying", "jesus light", "jesus shepherd", "jesus heaven", "praying hands light",
@@ -76,7 +77,7 @@ def aprovar(itens, pasta):
             partes.append({"text": f"[{i}: sem miniatura]"})
     partes.append({"text": f"These {len(itens)} thumbnails (index 0..{len(itens) - 1}, in order) are candidates for a calm Christian prayer "
                            "video. Approve only beautiful, reverent images that fit (Jesus, prayer, light, cross, heaven, peaceful nature, Bible, "
-                           "candles). Reject: written text/watermarks, Christmas/nativity toys, scary or bloody, low quality, unrelated. "
+                           "candles). Reject: dark or sad/scary faces, crown of thorns close-ups, city buildings, double exposures, written text/watermarks, Christmas/nativity toys, scary or bloody, low quality, unrelated. "
                            'Return JSON only: {"ok": [indexes]}'})
     corpo = {"contents": [{"role": "user", "parts": partes}],
              "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json", "mediaResolution": "MEDIA_RESOLUTION_LOW"}}
@@ -132,14 +133,20 @@ def legendas(secoes_t, saida):
         return f"{int(s // 3600)}:{int(s % 3600 // 60):02d}:{s % 60:05.2f}"
     linhas = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "", "[V4+ Styles]",
               "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
-              "Style: L,Lora,54,&H00FFFFFF,&H00301808,&H64000000,1,0,1,3,1,2,160,160,70", "", "[Events]",
+              "Style: L,Lora,62,&H00FFFFFF,&H00301808,&H64000000,1,0,1,3,1,2,160,160,70", "", "[Events]",
               "Format: Layer, Start, End, Style, Text"]
     for ini, d, texto in secoes_t:
         fs = [f.strip() for f in re.split(r"(?<=[.!?…])\s+", texto.replace("...", "…")) if f.strip()]
         pesos = [len(f) + 8 for f in fs]; soma = sum(pesos) or 1; t = ini
         for f, p in zip(fs, pesos):
             dd = d * p / soma
-            partes = [f[i:i + 60] for i in range(0, len(f), 60)] if len(f) > 120 else [f]
+            partes, atual = [], ""   # quebra por palavras, no máx. ~70 letras por legenda
+            for pal in f.split():
+                if len(atual) + len(pal) > 70 and atual:
+                    partes.append(atual); atual = pal
+                else:
+                    atual = (atual + " " + pal).strip()
+            partes.append(atual)
             for k, pt in enumerate(partes):
                 a = t + dd * k / len(partes); b = t + dd * (k + 1) / len(partes)
                 linhas.append(f"Dialogue: 0,{ts(a)},{ts(b)},L,{{\\fad(200,200)}}{pt.replace(chr(10), ' ')}")
