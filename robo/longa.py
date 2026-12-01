@@ -1,0 +1,299 @@
+"""ORAÇÃO LONGA DIÁRIA (10–15 min, horizontal 16:9) — para somar horas assistidas no YouTube (Shorts não contam).
+Visual: vídeos e imagens do Pixabay (grátis, uso comercial) com filtro de tema + conferência do Gemini, sem repetir
+(estado/pixabay_usados.json); imagens ganham o efeito 3D. Voz Algieba em partes, música original, legendas embaixo,
+capa 1280x720 e capítulos na descrição. Uso: python3 longa.py [teste]"""
+import base64, json, os, random, re, subprocess, sys, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from comum import BRT, EST, FONTES, RAIZ, dur, ler, run, salvar
+from ia import gerar
+
+W, H, FPS = 1920, 1080, 30
+HORA = "18:30"
+PROIBIDO = re.compile(r"christmas|xmas|nativity|santa|ornament|halloween|easter egg|bunny|blood|zombie|skull|horror|statue of "
+                      r"liberty|toy|figurine|lego|cartoon|anime|money|bitcoin|politic|flag|text|quote|typography|card|banner", re.I)
+BUSCAS_VID = ["jesus", "jesus christ", "jesus walking", "praying hands", "pray", "cross sunrise", "heaven light", "god light clouds",
+              "worship", "bible", "candle light", "sunrise clouds", "dove flying", "peaceful nature light", "church light"]
+BUSCAS_IMG = ["jesus", "jesus christ", "jesus praying", "jesus light", "jesus shepherd", "jesus heaven", "praying hands light",
+              "cross sunset", "bible light", "heaven clouds light"]
+SECOES = [("Abertura", "acolhimento, apresentar a oração, pedir o nome nos comentários"),
+          ("Pela sua vida", "entregar a vida, o coração e as preocupações a Deus"),
+          ("Pela família", "proteção e união da família, filhos, casa"),
+          ("Pela saúde", "cura do corpo, da mente e das emoções"),
+          ("Pelo trabalho e provisão", "trabalho, contas, portas abertas"),
+          ("Pela paz", "ansiedade, medo, paz que excede o entendimento"),
+          ("Gratidão e bênção final", "agradecer, abençoar, Amém, pedir para compartilhar e seguir o canal")]
+
+
+def pixabay(tipo, q, pagina=1):
+    k = os.environ["PIXABAY_KEY"]
+    base = "https://pixabay.com/api/videos/" if tipo == "video" else "https://pixabay.com/api/"
+    extra = "" if tipo == "video" else "&orientation=horizontal&min_width=1920&image_type=all"
+    url = f"{base}?key={k}&q={urllib.parse.quote(q)}&per_page=60&page={pagina}&safesearch=true{extra}"
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60)).get("hits", [])
+
+
+def baixar(url, saida):
+    subprocess.run(["curl", "-sL", "-A", "Mozilla/5.0", "--max-time", "180", "-o", str(saida), url], check=True)
+    return saida
+
+
+def candidatos(rnd, n_vid, n_img):
+    usados = set(ler(EST / "pixabay_usados.json", []))
+    vids, imgs = [], []
+    for q in rnd.sample(BUSCAS_VID, len(BUSCAS_VID)):
+        for h in pixabay("video", q, rnd.randint(1, 3)):
+            v = h["videos"].get("large") or {}
+            if h["id"] in usados or PROIBIDO.search(h.get("tags", "")) or v.get("width", 0) < 1920 or h.get("duration", 0) < 6:
+                continue
+            if all(h["id"] != x["id"] for x in vids):
+                vids.append({"id": h["id"], "url": v["url"], "thumb": h["videos"]["medium"].get("thumbnail") or v.get("thumbnail"),
+                             "tags": h.get("tags", ""), "dur": h["duration"]})
+        if len(vids) >= n_vid * 2:
+            break
+    for q in rnd.sample(BUSCAS_IMG, len(BUSCAS_IMG)):
+        for h in pixabay("imagem", q, rnd.randint(1, 4)):
+            if h["id"] in usados or PROIBIDO.search(h.get("tags", "")) or any(h["id"] == x["id"] for x in imgs):
+                continue
+            imgs.append({"id": h["id"], "url": h["largeImageURL"], "thumb": h["webformatURL"], "tags": h.get("tags", "")})
+        if len(imgs) >= n_img * 2:
+            break
+    rnd.shuffle(vids); rnd.shuffle(imgs)
+    return vids[: n_vid * 2], imgs[: n_img * 2]
+
+
+def aprovar(itens, pasta):
+    """Gemini olha as miniaturas e diz quais servem para um vídeo de oração cristã (bonitas, sem texto, no tema)."""
+    k = os.environ.get("GEMINI_KEY")
+    if not k or not itens:
+        return itens
+    partes = []
+    for i, it in enumerate(itens):
+        f = Path(pasta) / f"mini_{i}.jpg"
+        try:
+            baixar(it["thumb"], f); partes.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(f.read_bytes()).decode()}})
+        except Exception:
+            partes.append({"text": f"[{i}: sem miniatura]"})
+    partes.append({"text": f"These {len(itens)} thumbnails (index 0..{len(itens) - 1}, in order) are candidates for a calm Christian prayer "
+                           "video. Approve only beautiful, reverent images that fit (Jesus, prayer, light, cross, heaven, peaceful nature, Bible, "
+                           "candles). Reject: written text/watermarks, Christmas/nativity toys, scary or bloody, low quality, unrelated. "
+                           'Return JSON only: {"ok": [indexes]}'})
+    corpo = {"contents": [{"role": "user", "parts": partes}],
+             "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json", "mediaResolution": "MEDIA_RESOLUTION_LOW"}}
+    for m in ("gemini-flash-latest", "gemini-3-flash-preview", "gemini-flash-lite-latest"):
+        try:
+            d = json.load(urllib.request.urlopen(urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={k}",
+                json.dumps(corpo).encode(), {"Content-Type": "application/json"}), timeout=180))
+            ok = json.loads("".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"])).get("ok", [])
+            return [itens[i] for i in ok if 0 <= int(i) < len(itens)]
+        except Exception as e:
+            print("conferência", m, "falhou:", str(e)[:120])
+    return itens
+
+
+def roteiro(rnd):
+    """Escreve seção por seção (pedir tudo de uma vez sai curto demais)."""
+    import roteiro as rt
+    nome, tema = rnd.choice(rt.ORACOES)
+    base = (f'Oração longa do canal cristão "Abraço do Pai" (YouTube, ~12 minutos), português do Brasil. Nome da oração: "{nome}" '
+            f"(foco principal: {tema}). Quem fala é um NARRADOR que ora pela pessoa (NUNCA em primeira pessoa como Jesus ou Deus). "
+            "Tom manso, acolhedor, reverente; sem promessas absolutas; frases curtas com pausas (use reticências ...). Sem emojis.")
+    meta = json.loads(gerar(base + f'\nResponda só em JSON: {{"titulo": "título com o nome da oração, até 9 palavras, ex.: '
+                                   f"'{nome} Poderosa — 12 Minutos com Deus'\", \"descricao\": \"3 linhas\", "
+                                   f'"hashtags": ["#oração", "... 6 no total"]}}', json_saida=True))
+    if isinstance(meta, list):
+        meta = meta[0] if meta and isinstance(meta[0], dict) else {}
+    secoes, anterior = [], ""
+    for i, (sec, foco) in enumerate(SECOES):
+        extra = ""
+        if i == 0:
+            extra = "Diga o nome da oração logo no começo e peça para escrever nos comentários o nome da pessoa e de quem ela quer abençoar. "
+        if i == len(SECOES) - 1:
+            extra = "Termine com Amém e peça para compartilhar e para seguir e se inscrever no canal. "
+        pedido = (base + f"\nEscreva AGORA só a parte \"{sec}\" ({foco}). {extra}Continue naturalmente de onde parou "
+                  f"(final da parte anterior: \"{anterior[-300:]}\"). Cite UM versículo com palavras próprias e referência POR EXTENSO "
+                  "(ex.: 'como diz o Salmo noventa e um'), diferente das partes anteriores. ESCREVA ENTRE 230 E 270 PALAVRAS. "
+                  "Responda só o texto falado, sem título.")
+        texto = ""
+        for t in range(3):
+            texto = gerar(pedido, max_tokens=2500).strip().strip('"')
+            if len(texto.split()) >= 200:
+                break
+            pedido += " ATENÇÃO: ficou curto, escreva pelo menos 230 palavras."
+        secoes.append({"nome": sec, "texto": texto}); anterior = texto
+    return {"titulo": meta.get("titulo") or f"{nome} Poderosa", "descricao": meta.get("descricao") or nome,
+            "hashtags": meta.get("hashtags") or ["#oração", "#deus", "#jesus"], "secoes": secoes, "nome_oracao": nome, "tema": tema}
+
+
+def legendas(secoes_t, saida):
+    """Legenda embaixo, frase por frase (horizontal)."""
+    def ts(s):
+        return f"{int(s // 3600)}:{int(s % 3600 // 60):02d}:{s % 60:05.2f}"
+    linhas = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "", "[V4+ Styles]",
+              "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
+              "Style: L,Lora,54,&H00FFFFFF,&H00301808,&H64000000,1,0,1,3,1,2,160,160,70", "", "[Events]",
+              "Format: Layer, Start, End, Style, Text"]
+    for ini, d, texto in secoes_t:
+        fs = [f.strip() for f in re.split(r"(?<=[.!?…])\s+", texto.replace("...", "…")) if f.strip()]
+        pesos = [len(f) + 8 for f in fs]; soma = sum(pesos) or 1; t = ini
+        for f, p in zip(fs, pesos):
+            dd = d * p / soma
+            partes = [f[i:i + 60] for i in range(0, len(f), 60)] if len(f) > 120 else [f]
+            for k, pt in enumerate(partes):
+                a = t + dd * k / len(partes); b = t + dd * (k + 1) / len(partes)
+                linhas.append(f"Dialogue: 0,{ts(a)},{ts(b)},L,{{\\fad(200,200)}}{pt.replace(chr(10), ' ')}")
+            t += dd
+    Path(saida).write_text("\n".join(linhas), encoding="utf-8")
+
+
+def capa(r, imagem, saida):
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    im = Image.open(imagem).convert("RGB"); CW, CH = 1280, 720
+    esc = max(CW / im.width, CH / im.height); im = im.resize((int(im.width * esc) + 1, int(im.height * esc) + 1))
+    im = im.crop(((im.width - CW) // 2, (im.height - CH) // 2, (im.width - CW) // 2 + CW, (im.height - CH) // 2 + CH))
+    sombra = Image.new("RGBA", (CW, CH), (0, 0, 0, 0)); ImageDraw.Draw(sombra).rectangle((0, CH - 330, CW, CH), fill=(0, 0, 0, 170))
+    im = Image.alpha_composite(im.convert("RGBA"), sombra.filter(ImageFilter.GaussianBlur(50))).convert("RGB")
+    d = ImageDraw.Draw(im); fonte = str(Path(FONTES) / "Lora-Variable.ttf")
+    f = ImageFont.truetype(fonte, 92)
+    try:
+        f.set_variation_by_axes([700])
+    except Exception:
+        pass
+    txt = r["nome_oracao"].upper(); palavras = txt.split(); linhas, atual = [], ""
+    for p in palavras:
+        if d.textlength((atual + " " + p).strip(), font=f) > CW - 100 and atual:
+            linhas.append(atual); atual = p
+        else:
+            atual = (atual + " " + p).strip()
+    linhas.append(atual); y = CH - 70 - len(linhas) * 104
+    for l in linhas:
+        d.text(((CW - d.textlength(l, font=f)) / 2, y), l, font=f, fill=(255, 225, 140), stroke_width=5, stroke_fill=(30, 15, 0)); y += 104
+    im.save(saida, quality=90)
+
+
+def segmento_video(v, saida, seg):
+    bruto = Path(saida).with_suffix(".src.mp4"); baixar(v["url"], bruto)
+    ini = max(0.0, min(v["dur"] - seg - 0.5, 1.0))
+    run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-ss", f"{ini:.2f}", "-i", bruto, "-t", f"{seg:.2f}", "-an",
+         "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},setsar=1,eq=saturation=0.95:gamma=1.04",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", saida])
+    bruto.unlink(missing_ok=True)
+
+
+def main():
+    teste = "teste" in sys.argv
+    data = datetime.now(BRT).strftime("%Y-%m-%d")
+    reg = ler(EST / "longas.json", [])
+    if not teste and any(x["data"] == data for x in reg):
+        print("oração longa de hoje já feita"); return
+    rnd = random.Random(data)
+    pasta = RAIZ / "saida" / f"longa_{data}"; tmp = pasta / "tmp"; tmp.mkdir(parents=True, exist_ok=True)
+    r = roteiro(rnd); print("roteiro:", r["titulo"], sum(len(s["texto"].split()) for s in r["secoes"]), "palavras")
+    import voz, trilha, profundidade
+    partes, secoes_t, t = [], [], 0.0
+    for i, s in enumerate(r["secoes"]):
+        a = tmp / f"voz{i}.wav"; voz.falar(s["texto"], a)
+        import time; time.sleep(22)   # limite por minuto da voz grátis
+        d = dur(a); secoes_t.append((t + 0.6, d, s["texto"])); t += d + 1.6; partes.append(a)
+    total = t + 4
+    # junta as partes da voz com 1,6 s de silêncio entre elas
+    lista = tmp / "voz.txt"; sil = tmp / "sil.wav"
+    run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1.6", sil])
+    lista.write_text("".join(f"file '{p}'\nfile '{sil}'\n" for p in partes))
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lista, "-ar", "44100", "-ac", "1", tmp / "voz.wav"])
+    trilha.gerar(tmp / "trilha.wav", total + 2, semente=rnd.randint(0, 10 ** 6))
+    # visual: ~60% vídeos, ~40% imagens 3D, 9–12 s cada, sem repetir
+    nseg = int(total // 10) + 1; n_vid = int(nseg * 0.6) + 2; n_img = nseg - n_vid + 4
+    vids, imgs = candidatos(rnd, n_vid, n_img)
+    vids = aprovar(vids[:40], tmp); imgs = aprovar(imgs[:40], tmp)
+    print(f"aprovados: {len(vids)} vídeos, {len(imgs)} imagens (precisa de ~{nseg})")
+    fila = []
+    for k in range(nseg):
+        if (k % 5 in (1, 3) and imgs) or not vids:
+            fila.append(("img", imgs.pop(0))) if imgs else None
+        else:
+            fila.append(("vid", vids.pop(0)))
+    fila = [f for f in fila if f]
+    if len(fila) < 12:
+        raise RuntimeError("poucas imagens/vídeos aprovados para a oração longa")
+    seg = total / len(fila); xf = 1.0; clipes, usados, capa_img = [], [], None
+    for i, (tipo, it) in enumerate(fila):
+        c = tmp / f"c{i:03d}.mp4"
+        try:
+            if tipo == "vid":
+                segmento_video(it, c, seg + xf)
+            else:
+                f = tmp / f"img{i}.jpg"; baixar(it["url"], f)
+                capa_img = capa_img or f
+                profundidade.clipe(f, c, seg + xf, "noite" if i % 4 == 0 else "manha", semente=i, W=W, H=H)
+            if dur(c) < seg + xf - 0.15:   # trecho curto desalinha as emendas: completa congelando o último quadro
+                c2 = c.with_suffix(".pad.mp4")
+                run(["ffmpeg", "-y", "-v", "error", "-i", c, "-vf", f"tpad=stop_mode=clone:stop_duration={seg + xf:.2f}",
+                     "-t", f"{seg + xf:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", c2])
+                c2.replace(c)
+            clipes.append(c); usados.append(it["id"])
+        except Exception as e:
+            print("trecho falhou, repito o anterior:", e)
+            if clipes:
+                import shutil; shutil.copy(clipes[-1], c); clipes.append(c)
+    if len(clipes) < len(fila) * 0.8:
+        raise RuntimeError("muitos trechos falharam na oração longa")
+    # emenda com fade em lotes de 8 trechos (um ffmpeg com 70 entradas estoura a memória), depois junta os lotes
+    lotes, LOTE = [], 8
+    for b in range(0, len(clipes), LOTE):
+        grupo = clipes[b:b + LOTE]; ent, fc, ant = [], "", "0:v"
+        for c in grupo:
+            ent += ["-i", str(c)]
+        for i in range(1, len(grupo)):
+            fc += f"[{ant}][{i}:v]xfade=transition=fade:duration={xf}:offset={seg * i:.2f}[x{i}];"; ant = f"x{i}"
+        saida_lote = tmp / f"lote{b // LOTE:02d}.mp4"
+        dur_lote = seg * len(grupo)
+        fc += f"[{ant}]trim=0:{dur_lote:.2f},setpts=PTS-STARTPTS[v]"
+        run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast",
+             "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS), saida_lote])
+        lotes.append(saida_lote)
+    lista_v = tmp / "lotes.txt"; lista_v.write_text("".join(f"file '{l}'\n" for l in lotes))
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lista_v, "-c", "copy", tmp / "visual.mp4"])
+    ass = tmp / "leg.ass"; legendas(secoes_t, ass)
+    ent = ["-i", str(tmp / "visual.mp4"), "-i", str(tmp / "voz.wav"), "-i", str(tmp / "trilha.wav")]
+    fc = (f"[0:v]trim=0:{total:.2f},ass='{ass}':fontsdir={FONTES}[v];[1:a]adelay=600|600,apad[vz];"
+          f"[2:a]volume=0.18,afade=t=out:st={total - 4:.2f}:d=4[mu];[vz][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{total:.2f}[a]")
+    video = pasta / "longa.mp4"
+    run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
+         "-movflags", "+faststart", video])
+    capa(r, capa_img or (tmp / "img1.jpg"), pasta / "capa.jpg")
+    print(f"ok longa: {r['titulo']} ({dur(video) / 60:.1f} min)")
+    if teste:
+        return
+    salvar(EST / "pixabay_usados.json", (ler(EST / "pixabay_usados.json", []) + usados)[-3000:])
+    capitulos = "\n".join(f"{int(a // 60)}:{int(a % 60):02d} {s['nome']}" for (a, _, _), s in zip([(0, 0, 0)] + secoes_t[1:], r["secoes"]))
+    tags_hash = " ".join(h if h.startswith("#") else "#" + h for h in r.get("hashtags", []))
+    desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
+            f"👍 Compartilhe com quem precisa.\n🔔 Inscreva-se para receber uma oração todos os dias.\n\n{capitulos}\n\n"
+            f"Imagens e vídeos: Pixabay (licença livre).\n\n{tags_hash}")
+    hh, mm = map(int, HORA.split(":"))
+    quando = datetime.strptime(data, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT)
+    if quando < datetime.now(BRT) + timedelta(minutes=30):
+        quando = datetime.now(BRT) + timedelta(minutes=40)
+    from youtube import enviar, capa as enviar_capa
+    vid = enviar(video, r["titulo"][:100], desc, ["oração", "oração poderosa", r["nome_oracao"].lower(), "oração longa", "deus", "jesus", "fé"],
+                 quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    try:
+        enviar_capa(vid, pasta / "capa.jpg")
+    except Exception as e:
+        print("AVISO capa:", e)
+    reg.append({"data": data, "video_id": vid, "titulo": r["titulo"], "min": round(dur(video) / 60, 1)})
+    salvar(EST / "longas.json", reg)
+    subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: longa' "
+                   "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
+    try:
+        from main import avisar
+        avisar(f"Oração longa agendada para {HORA}: {r['titulo']} ({dur(video) / 60:.0f} min)")
+    except Exception:
+        pass
+
+
+if __name__ == "__main__":
+    main()

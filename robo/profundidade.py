@@ -38,7 +38,7 @@ def mapa_profundidade(img):
     return d.astype(np.float32)
 
 
-def preparar(caminho):
+def preparar(caminho, W=W, H=H):
     img = cv2.imread(str(caminho))
     esc = max(W * 1.18 / img.shape[1], H * 1.18 / img.shape[0])   # margem para a câmera andar
     img = cv2.resize(img, (int(img.shape[1] * esc), int(img.shape[0] * esc)), interpolation=cv2.INTER_LANCZOS4)
@@ -50,9 +50,9 @@ def particulas(rnd, n, w, h):
             "vx": rnd.uniform(-6, 6, n), "vy": rnd.uniform(-22, -6, n), "f": rnd.uniform(0, 6.28, n)}
 
 
-def clipe(caminho, saida, segundos, periodo="manha", semente=0):
+def clipe(caminho, saida, segundos, periodo="manha", semente=0, W=W, H=H):
     rnd = np.random.default_rng(semente)
-    img = preparar(caminho); ih, iw = img.shape[:2]
+    img = preparar(caminho, W, H); ih, iw = img.shape[:2]
     prof = mapa_profundidade(img)
     # movimento da câmera: escolhe um dos 4 estilos (varia entre as cenas)
     estilo = semente % 4
