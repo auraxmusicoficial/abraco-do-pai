@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from comum import BRT, EST, FONTES, RAIZ, dur, ler, run, salvar
 from ia import gerar
+import ebooks
 
 W, H, FPS = 1920, 1080, 30
 HORA = "18:30"
@@ -111,7 +112,8 @@ def roteiro(rnd):
         if i == 0:
             extra = "Diga o nome da oração logo no começo e peça para escrever nos comentários o nome da pessoa e de quem ela quer abençoar. "
         if i == len(SECOES) - 1:
-            extra = "Termine com Amém e peça para compartilhar e para seguir e se inscrever no canal. "
+            extra = ("Termine com Amém e peça para compartilhar e para seguir e se inscrever no canal. Depois do Amém, numa frase curta e "
+                     "carinhosa (sem tom de venda), diga que deixou no link da descrição um e-book gratuito com mais orações para a pessoa. ")
         pedido = (base + f"\nEscreva AGORA só a parte \"{sec}\" ({foco}). {extra}Continue naturalmente de onde parou "
                   f"(final da parte anterior: \"{anterior[-300:]}\"). Cite UM versículo com palavras próprias e referência POR EXTENSO "
                   "(ex.: 'como diz o Salmo noventa e um'), diferente das partes anteriores. ESCREVA ENTRE 230 E 270 PALAVRAS. "
@@ -282,7 +284,7 @@ def main():
     tags_hash = " ".join(h if h.startswith("#") else "#" + h for h in r.get("hashtags", []))
     desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
             f"👍 Compartilhe com quem precisa.\n🔔 Inscreva-se para receber uma oração todos os dias.\n\n{capitulos}\n\n"
-            f"Imagens e vídeos: Pixabay (licença livre).\n\n{tags_hash}")
+            f"{ebooks.bloco_descricao(r)}\n\nImagens e vídeos: Pixabay (licença livre).\n\n{tags_hash}")
     hh, mm = map(int, HORA.split(":"))
     quando = datetime.strptime(data, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT)
     if quando < datetime.now(BRT) + timedelta(minutes=30):

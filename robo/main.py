@@ -6,7 +6,7 @@ import glob, json, os, random, sys, traceback, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from comum import BRT, EST, RAIZ, dur, ler, salvar
-import render, roteiro, trilha, voz
+import ebooks, render, roteiro, trilha, voz
 from youtube import ja_agendado
 
 HORARIOS = {"manha": "07:00", "tarde": "12:00", "noite": "20:00"}
@@ -94,7 +94,7 @@ def um_short(periodo, data, publicar=True):
     titulo = f"{r['titulo']} 🙏 {FIXAS}"[:100]
     desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
             f"👍 Curta e compartilhe com quem precisa desta oração.\n🔔 Siga e inscreva-se no canal para receber uma oração todos os dias.\n\n"
-            f"📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
+            f"📖 {r.get('versiculo_ref', '')}\n\n{ebooks.bloco_descricao(r)}\n\n{tags_hash} {FIXAS}")
     tags = ["oração", "oração do dia", "deus", "jesus", "fé", r["tema"], r.get("nome_oracao", "").lower(), {"manha": "oração da manhã", "tarde": "oração da tarde",
             "noite": "oração da noite"}[periodo], "abraço do pai"]
     from youtube import enviar, ja_agendado
@@ -122,7 +122,7 @@ def um_short(periodo, data, publicar=True):
             except Exception:
                 capa_url = None
             legenda = (f"{r['titulo']} 🙏\n\n{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o de quem você quer "
-                       f"abençoar.\n🔔 Siga o canal para receber uma oração todos os dias.\n📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
+                       f"abençoar.\n🔔 Siga o canal para receber uma oração todos os dias.\n📖 {r.get('versiculo_ref', '')}\n\n{ebooks.linha_legenda(r)}\n\n{tags_hash} {FIXAS}")
             redes_ids = redes.agendar(url, legenda, r["titulo"] + " 🙏", quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"), capa_url)
         except Exception as e:
             print("AVISO Instagram/TikTok falhou (YouTube ok):", e)
