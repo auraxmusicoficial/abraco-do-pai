@@ -173,9 +173,12 @@ def capa(r, imagem, saida):
             linhas.append(atual); atual = p
         else:
             atual = (atual + " " + p).strip()
-    linhas.append(atual); y = CH - 70 - len(linhas) * 104
+    linhas.append(atual); y = CH - 130 - len(linhas) * 104
     for l in linhas:
         d.text(((CW - d.textlength(l, font=f)) / 2, y), l, font=f, fill=(255, 225, 140), stroke_width=5, stroke_fill=(30, 15, 0)); y += 104
+    from render import data_extenso
+    f2 = ImageFont.truetype(fonte, 46); dt = data_extenso(r.get("data")) + "  •  Abraço do Pai"
+    d.text(((CW - d.textlength(dt, font=f2)) / 2, y + 12), dt, font=f2, fill=(255, 255, 255), stroke_width=3, stroke_fill=(30, 15, 0))
     im.save(saida, quality=90)
 
 
@@ -196,7 +199,7 @@ def main():
         print("oração longa de hoje já feita"); return
     rnd = random.Random(data)
     pasta = RAIZ / "saida" / f"longa_{data}"; tmp = pasta / "tmp"; tmp.mkdir(parents=True, exist_ok=True)
-    r = roteiro(rnd); print("roteiro:", r["titulo"], sum(len(s["texto"].split()) for s in r["secoes"]), "palavras")
+    r = roteiro(rnd); r["data"] = data; print("roteiro:", r["titulo"], sum(len(s["texto"].split()) for s in r["secoes"]), "palavras")
     import voz, trilha, profundidade
     partes, secoes_t, t = [], [], 0.0
     for i, s in enumerate(r["secoes"]):

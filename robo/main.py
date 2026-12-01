@@ -36,6 +36,7 @@ def um_short(periodo, data, publicar=True):
     saida = RAIZ / "saida" / f"{data}_{periodo}"; saida.mkdir(parents=True, exist_ok=True)
     rnd = random.Random(f"{data}{periodo}")
     r = roteiro.criar(periodo)
+    r["data"] = data
     salvar(saida / "roteiro.json", r)
     voz.falar(r["texto"], saida / "voz.wav")
     trilha.gerar(saida / "trilha.wav", dur(saida / "voz.wav") + 6, semente=rnd.randint(0, 10 ** 6))
@@ -47,7 +48,7 @@ def um_short(periodo, data, publicar=True):
         print("AVISO: sem imagens originais hoje (Cloudflare indisponível) — usando o acervo")
     video = render.montar(r, originais or imagens(periodo, rnd), saida / "voz.wav", saida / "trilha.wav", saida / "short.mp4",
                           saida / "tmp", semente=rnd.randint(0, 10 ** 6), em_ordem=bool(originais))
-    capa_img = render.capa(r, originais[0], saida / "capa.jpg") if originais else None
+    capa_img = render.capa(r, originais[0] if originais else imagens(periodo, rnd)[0], saida / "capa.jpg")
     print(f"ok {periodo}: {r['titulo']} ({dur(video):.1f}s)")
     if not publicar:
         return r, None
@@ -82,9 +83,13 @@ def um_short(periodo, data, publicar=True):
         try:
             import redes
             url = redes.hospedar(video, data, f"{periodo}.mp4")
+            try:
+                capa_url = redes.hospedar(Path(capa_img), data, f"capa_{periodo}.jpg") if capa_img else None
+            except Exception:
+                capa_url = None
             legenda = (f"{r['titulo']} 🙏\n\n{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o de quem você quer "
                        f"abençoar.\n🔔 Siga o canal para receber uma oração todos os dias.\n📖 {r.get('versiculo_ref', '')}\n\n{tags_hash} {FIXAS}")
-            redes_ids = redes.agendar(url, legenda, r["titulo"] + " 🙏", quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+            redes_ids = redes.agendar(url, legenda, r["titulo"] + " 🙏", quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"), capa_url)
         except Exception as e:
             print("AVISO Instagram/TikTok falhou (YouTube ok):", e)
     reg = ler(EST / "publicacoes.json", [])

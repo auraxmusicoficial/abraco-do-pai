@@ -37,11 +37,11 @@ def limpar_releases(dias=4):
             subprocess.run(["gh", "release", "delete", tag, "-R", REPO, "--yes", "--cleanup-tag"], capture_output=True)
 
 
-def agendar(url, legenda, titulo_tt, quando_utc_iso):
+def agendar(url, legenda, titulo_tt, quando_utc_iso, capa_url=None):
     ids = {}
-    for rede, meta in (("instagram", {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": False}}),
-                       ("tiktok", {"tiktok": {"title": titulo_tt[:90], "isAiGenerated": False}})):
-        inp = {"channelId": CANAIS[rede], "text": legenda, "assets": [{"video": {"url": url}}], "metadata": meta,
+    for rede, meta in (("instagram", {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}}),
+                       ("tiktok", {"tiktok": {"title": titulo_tt[:90], "isAiGenerated": True}})):
+        inp = {"channelId": CANAIS[rede], "text": legenda, "assets": [{"video": {"url": url, **({"thumbnailUrl": capa_url} if capa_url else {})}}], "metadata": meta,
                "mode": "customScheduled", "dueAt": quando_utc_iso, "schedulingType": "automatic", "needsApproval": False}
         try:
             res = gql(MUT, {"input": inp})["data"]["createPost"]
