@@ -167,3 +167,65 @@ def capa(r, imagem, saida):
     d.text(((W - w4) / 2, H - 120), marca, font=f4, fill=(255, 255, 255, 220))
     im.convert("RGB").save(saida, quality=90)
     return saida
+
+
+def tempos_cenas(r, n, dv, total):
+    """Quando cada cena começa: na frase indicada em r['_inicios'] (mesmo cálculo de tempo das legendas)."""
+    fs = frases(r["texto"]); pesos = [len(f) + 8 for f in fs]; soma = sum(pesos)
+    ini_frase, acc = [], 0.4
+    for p in pesos:
+        ini_frase.append(acc); acc += dv * p / soma
+    norm = lambda x: re.sub(r"[^a-zà-ú0-9 ]", "", x.lower()).split()
+    marcas = [0.0]
+    for ini in (r.get("_inicios") or [])[1:n]:
+        alvo = norm(ini)[:4]; achou = None
+        for i, f in enumerate(fs):
+            if alvo and " ".join(norm(f)).find(" ".join(alvo)) >= 0 and ini_frase[i] > marcas[-1] + 3.5:
+                achou = ini_frase[i]; break
+        marcas.append(achou)
+    if len(marcas) < n or any(m is None for m in marcas) or any(b - a < 3.5 for a, b in zip(marcas, marcas[1:])):
+        marcas = [total * i / n for i in range(n)]   # não deu para casar: divide igual
+    return marcas
+
+
+def montar_3d(r, imagens, voz, musica, saida, tmp, dv, total):
+    import profundidade
+    n = len(imagens); xf = 0.9
+    marcas = tempos_cenas(r, n, dv, total) + [total]
+    # mistura (01/12): em até 2 cenas do meio, a 2ª metade do tempo vira um vídeo real do banco (vela, céu, mãos orando...)
+    videos = list(r.get("_videos_banco") or [])
+    trechos = []   # (tipo, origem, início)
+    for i, im in enumerate(imagens):
+        a, b = marcas[i], marcas[i + 1]
+        if videos and i in (2, 4) and b - a >= 7:
+            meio = a + (b - a) * 0.55
+            trechos += [("img", im, a), ("vid", videos.pop(0), meio)]
+        else:
+            trechos.append(("img", im, a))
+    m = len(trechos); fc, ent = "", []
+    for i, (tipo, origem, ini) in enumerate(trechos):
+        fim = trechos[i + 1][2] if i + 1 < m else total
+        seg = fim - ini + (xf if i < m - 1 else 0.2)
+        c = tmp / f"clipe{i}.mp4"
+        if tipo == "img":
+            profundidade.clipe(origem, c, seg, r.get("periodo", "manha"), semente=i * 7 + 3)
+        else:
+            run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i", origem, "-t", f"{seg:.2f}", "-an",
+                 "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},setsar=1",
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", c])
+        ent += ["-i", str(c)]
+        fc += f"[{i}:v]setsar=1,format=yuv420p,eq=saturation=0.97:gamma=1.06[v{i}];"
+    ant = "v0"
+    for i in range(1, m):
+        fc += f"[{ant}][v{i}]xfade=transition=fade:duration={xf}:offset={trechos[i][2]:.2f}[x{i}];"; ant = f"x{i}"
+    n = m
+    lz = luz(tmp / "luz.png"); ass = tmp / "leg.ass"; legenda_ass(r, dv, total, ass)
+    k = n
+    ent += ["-loop", "1", "-t", f"{total:.2f}", "-i", str(lz), "-i", str(voz), "-i", str(musica)]
+    fc += (f"[{ant}][{k}:v]overlay=0:0,trim=0:{total:.2f},ass='{ass}':fontsdir={FONTES}[v];"
+           f"[{k + 1}:a]adelay=400|400,apad[vz];[{k + 2}:a]volume=0.20,afade=t=out:st={total - 3:.2f}:d=3[mu];"
+           f"[vz][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{total:.2f}[a]")
+    run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-r", str(FPS),
+         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(saida)])
+    return saida
