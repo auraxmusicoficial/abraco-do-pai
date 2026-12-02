@@ -176,13 +176,15 @@ def tempos_cenas(r, n, dv, total):
     for p in pesos:
         ini_frase.append(acc); acc += dv * p / soma
     norm = lambda x: re.sub(r"[^a-zà-ú0-9 ]", "", x.lower()).split()
-    marcas = [0.0]
+    marcas = [0.0]; ultima = 0.0
     for ini in (r.get("_inicios") or [])[1:n]:
         alvo = norm(ini)[:4]; achou = None
         for i, f in enumerate(fs):
-            if alvo and " ".join(norm(f)).find(" ".join(alvo)) >= 0 and ini_frase[i] > marcas[-1] + 3.5:
+            if alvo and " ".join(norm(f)).find(" ".join(alvo)) >= 0 and ini_frase[i] > ultima + 3.5:
                 achou = ini_frase[i]; break
         marcas.append(achou)
+        if achou is not None:
+            ultima = achou
     if len(marcas) < n or any(m is None for m in marcas) or any(b - a < 3.5 for a, b in zip(marcas, marcas[1:])):
         marcas = [total * i / n for i in range(n)]   # não deu para casar: divide igual
     return marcas
