@@ -273,7 +273,7 @@ def main():
           f"[2:a]volume=0.18,afade=t=out:st={total - 4:.2f}:d=4[mu];[vz][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{total:.2f}[a]")
     video = pasta / "longa.mp4"
     run(["ffmpeg", "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{total:.2f}",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-g", "60", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
          "-movflags", "+faststart", video])
     capa(r, capa_img or (tmp / "img1.jpg"), pasta / "capa.jpg")
     print(f"ok longa: {r['titulo']} ({dur(video) / 60:.1f} min)")
@@ -285,6 +285,22 @@ def main():
     desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
             f"👍 Compartilhe com quem precisa.\n🔔 Inscreva-se para receber uma oração todos os dias.\n\n{capitulos}\n\n"
             f"{ebooks.bloco_descricao(r)}\n\nImagens e vídeos: Pixabay (licença livre).\n\n{tags_hash}")
+    import live
+    if live.dia_de_live(data):   # terça, quinta e domingo: a oração longa vira a live das 21h (não sobe como vídeo comum)
+        import redes
+        url = redes.hospedar(video, data, "longa.mp4")
+        r["_ebook"] = ebooks.bloco_descricao(r)
+        bid = live.preparar(data, r, url, round(dur(video) / 60 + 0.2, 1), pasta / "capa.jpg")
+        reg.append({"data": data, "live_id": bid, "titulo": r["titulo"], "min": round(dur(video) / 60, 1)})
+        salvar(EST / "longas.json", reg)
+        subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: live agendada' "
+                       "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
+        try:
+            from main import avisar
+            avisar(f"Live de hoje agendada para 21h: {r['nome_oracao']} ({dur(video) / 60:.0f} min)")
+        except Exception:
+            pass
+        return
     hh, mm = map(int, HORA.split(":"))
     quando = datetime.strptime(data, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT)
     if quando < datetime.now(BRT) + timedelta(minutes=30):
