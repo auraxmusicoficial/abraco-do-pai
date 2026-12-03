@@ -1,0 +1,30 @@
+name: Respostas aos comentários (YouTube)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 */3 * * *"   # a cada 3 horas
+permissions:
+  contents: write
+concurrency:
+  group: comentarios
+  cancel-in-progress: false
+jobs:
+  responder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Responder
+        env:
+          SEGREDOS: ${{ secrets.ABRACO_SECRETS }}
+          GEMINI_PROPRIA: ${{ secrets.GEMINI_KEY }}
+        run: |
+          eval "$(python3 -c "import json,os,shlex;d=json.loads(os.environ['SEGREDOS']);print('\n'.join(f'export {k}={shlex.quote(str(v))}' for k,v in d.items()))")"
+          if [ -n "$GEMINI_PROPRIA" ]; then export GEMINI_KEY="$GEMINI_PROPRIA"; fi
+          cd robo && python3 comentarios.py
+      - name: Salvar
+        if: always()
+        run: |
+          git config user.name robo && git config user.email robo@users.noreply.github.com
+          git add estado && git commit -qm "orações: comentários respondidos" || exit 0
+          git pull -q --rebase && git push -q
