@@ -93,7 +93,9 @@ def main(maximo=15):
             avisar(f"⚠️ Comentário que precisa de você (possível risco à vida), NÃO respondi sozinho:\n\"{c['texto'][:300]}\"\n"
                    f"https://www.youtube.com/watch?v={c['video']}&lc={c['id']}\nSugestão: acolher e indicar o CVV (ligue 188, 24h, grátis).")
             feitos.append(c["id"]); alertas += 1; continue
-        autor = c["autor"].lstrip("@")
+        nome_bruto = c["autor"].lstrip("@")
+        # só passa o nome se parecer nome de pessoa ("Maria Souza" -> "Maria"); apelido de usuário (ex.: brenoreliquia123) fica de fora
+        autor = nome_bruto.split()[0] if (" " in nome_bruto and nome_bruto.split()[0].isalpha() and not c["autor"].startswith("@")) else "(sem nome)"
         pedido = (f"Vídeo: \"{nomes.get(c['video'], 'oração')}\"\nNome de quem comentou: {autor}\n"
                   f"Comentário: \"{c['texto'][:600]}\"\nNão comece igual a estas respostas recentes: {recentes[-4:]}\n"
                   "Escreva só a resposta.")
