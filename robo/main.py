@@ -63,7 +63,7 @@ def videos_banco(periodo, pasta, rnd, n=4):
 
 def um_short(periodo, data, publicar=True):
     saida = RAIZ / "saida" / f"{data}_{periodo}"; saida.mkdir(parents=True, exist_ok=True)
-    rnd = random.Random(f"{data}{periodo}")
+    rnd = random.Random(f"{data}{periodo}-abraco")   # sorteio próprio de cada canal (nunca igual entre canais)
     r = roteiro.criar(periodo)
     r["data"] = data
     salvar(saida / "roteiro.json", r)

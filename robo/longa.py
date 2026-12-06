@@ -202,7 +202,7 @@ def main():
     reg = ler(EST / "longas.json", [])
     if not teste and any(x["data"] == data for x in reg):
         print("oração longa de hoje já feita"); return
-    rnd = random.Random(data)
+    rnd = random.Random(f"{data}-abraco-longa")   # sorteio próprio de cada canal (tema e vídeos diferentes dos outros canais)
     pasta = RAIZ / "saida" / f"longa_{data}"; tmp = pasta / "tmp"; tmp.mkdir(parents=True, exist_ok=True)
     r = roteiro(rnd); r["data"] = data; print("roteiro:", r["titulo"], sum(len(s["texto"].split()) for s in r["secoes"]), "palavras")
     import voz, trilha, profundidade
