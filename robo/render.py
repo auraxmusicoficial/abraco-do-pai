@@ -42,13 +42,39 @@ def data_extenso(data):
     return f"{d}{'º' if d == 1 else ''} de {MESES[m - 1]} de {a}"
 
 
+DESTAQUE = set("deus jesus senhor pai cristo paz amor fé fe cura vida família familia milagre proteção protección bênção bendición "
+               "esperança esperanza força fuerza fortaleza amém amén amen dios señor padre god lord father christ peace love faith "
+               "healing life family miracle protection blessing hope strength sanidad".split())
+
+
+def pedacos(f, n=4, maxc=24):
+    """Quebra a frase em pedaços de até ~4 palavras para a legenda."""
+    out, atual = [], []
+    for w in f.split():
+        if atual and (len(atual) >= n or len(" ".join(atual + [w])) > maxc):
+            out.append(" ".join(atual)); atual = []
+        atual.append(w)
+    if atual:
+        out.append(" ".join(atual))
+    return out
+
+
+def colorir(x):
+    """Palavras-chave em amarelo dourado."""
+    res = []
+    for w in ass_txt(x).split():
+        base = re.sub(r"[^\wÀ-ÿ]", "", w).lower()
+        res.append("{\\c&H3CD2FF&}" + w + "{\\c&HFFFFFF&}" if base in DESTAQUE else w)
+    return " ".join(res).upper()
+
+
 def legenda_ass(r, dur_voz, total, saida):
     fs = frases(r["texto"]); pesos = [len(f) + 8 for f in fs]; soma = sum(pesos); t0 = 0.4
     L = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 0", "",
          "[V4+ Styles]",
          "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
          "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-         "Style: Leg,Lora,80,&H00FFFFFF,&H00FFFFFF,&H00302010,&H96000000,1,0,0,0,100,100,0,0,1,3,4,5,90,90,0,1",
+         "Style: Leg,Lora,94,&H00FFFFFF,&H00FFFFFF,&H00201000,&H96000000,1,0,0,0,100,100,0,0,1,5,4,5,70,70,0,1",
          "Style: Ref,Lora,54,&H0080D8FF,&H0080D8FF,&H00201000,&H96000000,0,1,0,0,100,100,1,0,1,2,3,8,80,80,170,1",
          "Style: Fra,Lora,66,&H00FFFFFF,&H00FFFFFF,&H00201000,&H96000000,1,1,0,0,100,100,0,0,1,3,3,8,90,90,240,1",
          "Style: Tit,Lora,96,&H00FFFFFF,&H00FFFFFF,&H00201000,&H96000000,1,0,0,0,100,100,1,0,1,4,5,5,80,80,0,1",
@@ -59,14 +85,19 @@ def legenda_ass(r, dur_voz, total, saida):
     L.append(f"Dialogue: 3,{t(0)},{t(2.8)},Tit,,0,0,0,,{{\\pos(540,820)\\fad(0,500)}}{ass_txt(r.get('titulo', '').upper())}")
     L.append(f"Dialogue: 3,{t(0)},{t(2.8)},Dat,,0,0,0,,{{\\pos(540,1010)\\fad(0,500)}}{ass_txt(data_extenso(r.get('data')))}")
     L.append(f"Dialogue: 1,{t(2.9)},{t(min(11, total))},Fra,,0,0,0,,{{\\fad(800,800)}}{ass_txt(r.get('frase_tela', ''))}")
-    for f, p in zip(fs, pesos):
+    for f, p in zip(fs, pesos):   # legenda em pedaços de poucas palavras (estilo dos canais grandes), com palavras-chave coloridas
         d = dur_voz * p / soma
         if t0 + d < 2.8:
             t0 += d; continue
-        L.append(f"Dialogue: 2,{t(max(t0, 2.8))},{t(t0 + d - 0.05)},Leg,,0,0,0,,{{\\pos(540,1240)\\fad(250,200)}}{ass_txt(f)}")
+        partes = pedacos(f); pp = [len(x) + 3 for x in partes]; sp = sum(pp) or 1; tt = t0
+        for x, w in zip(partes, pp):
+            dd = d * w / sp
+            if tt + dd > 2.8:
+                L.append(f"Dialogue: 2,{t(max(tt, 2.8))},{t(tt + dd - 0.03)},Leg,,0,0,0,,{{\\pos(540,1240)\\fad(80,60)}}{colorir(x)}")
+            tt += dd
         t0 += d
     L.append(f"Dialogue: 2,{t(dur_voz + 0.3)},{t(total)},Fim,,0,0,0,,{{\\pos(540,1240)\\fad(400,500)}}"
-             f"Escreva nos comentários\\No seu nome e o de quem\\Nvocê quer abençoar")
+             + (r.get("fim_tela") or f"Escreva nos comentários\\No seu nome e o de quem\\Nvocê quer abençoar"))
     Path(saida).write_text("\n".join(L) + "\n", encoding="utf-8")
 
 
