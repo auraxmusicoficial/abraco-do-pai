@@ -112,8 +112,11 @@ def roteiro(rnd):
         if i == 0:
             extra = "Diga o nome da oração logo no começo e peça para escrever nos comentários o nome da pessoa e de quem ela quer abençoar. "
         if i == len(SECOES) - 1:
-            extra = ("Termine com Amém e peça para compartilhar e para seguir e se inscrever no canal. Depois do Amém, numa frase curta e "
-                     "carinhosa (sem tom de venda), diga que deixou no link da descrição um e-book gratuito com mais orações para a pessoa. ")
+            extra = ("Termine com Amém. Depois do Amém, numa frase curta e carinhosa (sem tom de venda), diga que deixou no link da descrição "
+                     "um e-book gratuito com mais orações. Peça para compartilhar e se inscrever. A ÚLTIMA frase deve convidar a pessoa a "
+                     "continuar orando agora na próxima oração do canal, que aparece na tela (ex.: 'e não vá embora ainda... a próxima "
+                     "oração já está aqui na tela, para continuarmos orando juntos'). NUNCA termine com 'tchau', 'até a próxima', 'até amanhã' "
+                     "nem 'obrigado por assistir'. ")
         pedido = (base + f"\nEscreva AGORA só a parte \"{sec}\" ({foco}). {extra}Continue naturalmente de onde parou "
                   f"(final da parte anterior: \"{anterior[-300:]}\"). Cite UM versículo com palavras próprias e referência POR EXTENSO "
                   "(ex.: 'como diz o Salmo noventa e um'), diferente das partes anteriores. ESCREVA ENTRE 230 E 270 PALAVRAS. "
