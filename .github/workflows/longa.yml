@@ -32,6 +32,7 @@ jobs:
           MODO: ${{ github.event.inputs.modo }}
           GEMINI_PROPRIA: ${{ secrets.GEMINI_KEY }}
           PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+          GH_TOKEN: ${{ github.token }}   # para hospedar o vídeo da live no release
         run: |
           eval "$(python3 -c "import json,os,shlex;d=json.loads(os.environ['SEGREDOS']);print('\n'.join(f'export {k}={shlex.quote(str(v))}' for k,v in d.items()))")"
           if [ -n "$GEMINI_PROPRIA" ]; then export GEMINI_KEY="$GEMINI_PROPRIA"; fi
