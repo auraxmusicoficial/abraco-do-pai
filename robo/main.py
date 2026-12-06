@@ -32,12 +32,12 @@ def avisar(msg):
             print("ntfy falhou:", e)
 
 
-CALMOS = {"manha": ["sunrise clouds", "morning light forest", "praying hands", "light rays clouds", "dove flying", "sunrise field"],
-          "tarde": ["sunlight clouds", "praying hands", "wheat field sun", "light rays", "dove flying", "bible reading"],
-          "noite": ["candle flame", "starry sky", "moon clouds night", "candle light", "night sky stars", "praying hands candle"]}
+CALMOS = {"manha": ["praying hands", "sunrise window", "family praying", "bible reading", "morning light home", "sunrise field"],
+          "tarde": ["praying hands", "bible reading", "family hug", "sunlight window", "hands holding", "church light"],
+          "noite": ["candle flame", "praying hands candle", "night window", "bible candle", "family night", "starry sky"]}
 
 
-def videos_banco(periodo, pasta, rnd, n=2):
+def videos_banco(periodo, pasta, rnd, n=4):
     """2 vídeos curtos do Pixabay, sem gente (céu, vela, mãos orando...), que ainda não usamos."""
     import longa
     pasta.mkdir(parents=True, exist_ok=True)
@@ -49,9 +49,9 @@ def videos_banco(periodo, pasta, rnd, n=2):
                 continue
             if all(c["id"] != h["id"] for c in cands):
                 cands.append({"id": h["id"], "url": v["url"], "thumb": h["videos"]["medium"].get("thumbnail") or v.get("thumbnail")})
-        if len(cands) >= 8:
+        if len(cands) >= 12:
             break
-    bons = longa.aprovar(cands[:8], pasta)   # o Gemini olha as miniaturas (sem quarto escuro, texto, coisa fora do tema)
+    bons = longa.aprovar(cands[:12], pasta)   # o Gemini olha as miniaturas (sem quarto escuro, texto, coisa fora do tema)
     achados = []
     for c in bons[:n]:
         arq = pasta / f"banco{len(achados)}.mp4"

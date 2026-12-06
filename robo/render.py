@@ -47,7 +47,7 @@ DESTAQUE = set("deus jesus senhor pai cristo paz amor fé fe cura vida família 
                "healing life family miracle protection blessing hope strength sanidad".split())
 
 
-def pedacos(f, n=4, maxc=24):
+def pedacos(f, n=4, maxc=16):
     """Quebra a frase em pedaços de até ~4 palavras para a legenda."""
     out, atual = [], []
     for w in f.split():
@@ -230,7 +230,7 @@ def montar_3d(r, imagens, voz, musica, saida, tmp, dv, total):
     trechos = []   # (tipo, origem, início)
     for i, im in enumerate(imagens):
         a, b = marcas[i], marcas[i + 1]
-        if videos and i in (2, 4) and b - a >= 7:
+        if videos and i >= 1 and b - a >= 6:   # metade da cena vira vídeo real do banco
             meio = a + (b - a) * 0.55
             trechos += [("img", im, a), ("vid", videos.pop(0), meio)]
         else:

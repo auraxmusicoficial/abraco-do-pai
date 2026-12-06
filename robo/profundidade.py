@@ -65,9 +65,9 @@ def clipe(caminho, saida, segundos, periodo="manha", semente=0, W=W, H=H):
     raios_base = (0.5 + 0.5 * np.sin(proj / rnd.uniform(38, 70))) ** 6
     queda = np.clip(1.2 - yy / (H * 0.85), 0, 1) ** 1.5
     cor_luz = np.array({"manha": (120, 200, 255), "tarde": (110, 210, 255), "noite": (255, 220, 170)}[periodo], np.float32)
-    p = particulas(rnd, 70 if periodo != "noite" else 55, W, H)
+    p = particulas(rnd, 12, W, H)   # pouca poeira: visual realista
     estrelas = None
-    if periodo == "noite":
+    if False:   # sem estrelas desenhadas (fotos realistas, muitas vezes dentro de casa)
         estrelas = (rnd.uniform(0, W, 90), rnd.uniform(0, H * 0.45, 90), rnd.uniform(0, 6.28, 90))
     proc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS),
                              "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(saida)],
@@ -90,7 +90,7 @@ def clipe(caminho, saida, segundos, periodo="manha", semente=0, W=W, H=H):
         quadro = cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
         # raios de luz que respiram
         resp = 0.55 + 0.45 * math.sin(2 * math.pi * (k / FPS) / 7.0 + semente)
-        luz = (raios_base * queda * (0.16 * resp))[..., None] * cor_luz[None, None, :] / 255.0
+        luz = (raios_base * queda * (0.05 * resp))   # luz bem sutil (visual realista, 06/12)[..., None] * cor_luz[None, None, :] / 255.0
         quadro = quadro + luz * 255 * 0.9
         # poeira dourada / brilho
         camada = np.zeros((H, W), np.float32)
@@ -103,7 +103,7 @@ def clipe(caminho, saida, segundos, periodo="manha", semente=0, W=W, H=H):
             for x, y, f in zip(*estrelas):
                 camada[int(y), int(x)] = max(camada[int(y), int(x)], 0.5 + 0.5 * math.sin(f + tt * 3.0))
         camada = cv2.GaussianBlur(camada, (0, 0), 2.2)
-        quadro = quadro + camada[..., None] * np.array((150, 215, 255), np.float32)[None, None, :] * 0.85
+        quadro = quadro + camada[..., None] * np.array((150, 215, 255), np.float32)[None, None, :] * 0.30
         proc.stdin.write(np.clip(quadro, 0, 255).astype(np.uint8).tobytes())
     proc.stdin.close(); proc.wait()
     return saida

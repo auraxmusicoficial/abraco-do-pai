@@ -30,7 +30,7 @@ SECOES = [("Abertura", "acolhimento, apresentar a oração, pedir o nome nos com
 def pixabay(tipo, q, pagina=1):
     k = os.environ["PIXABAY_KEY"]
     base = "https://pixabay.com/api/videos/" if tipo == "video" else "https://pixabay.com/api/"
-    extra = "" if tipo == "video" else "&orientation=horizontal&min_width=1920&image_type=all"
+    extra = "" if tipo == "video" else "&orientation=horizontal&min_width=1920&image_type=photo"
     url = f"{base}?key={k}&q={urllib.parse.quote(q)}&per_page=60&page={pagina}&safesearch=true{extra}"
     return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60)).get("hits", [])
 
@@ -78,7 +78,7 @@ def aprovar(itens, pasta):
             partes.append({"text": f"[{i}: sem miniatura]"})
     partes.append({"text": f"These {len(itens)} thumbnails (index 0..{len(itens) - 1}, in order) are candidates for a calm Christian prayer "
                            "video. Approve only beautiful, reverent images that fit (Jesus, prayer, light, cross, heaven, peaceful nature, Bible, "
-                           "candles). Reject: dark or sad/scary faces, crown of thorns close-ups, city buildings, double exposures, written text/watermarks, Christmas/nativity toys, scary or bloody, low quality, unrelated. "
+                           "candles). Reject: dark or sad/scary faces, crown of thorns close-ups, city buildings, drawings, paintings, cartoons or 3D renders, double exposures, written text/watermarks, Christmas/nativity toys, scary or bloody, low quality, unrelated. "
                            'Return JSON only: {"ok": [indexes]}'})
     corpo = {"contents": [{"role": "user", "parts": partes}],
              "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json", "mediaResolution": "MEDIA_RESOLUTION_LOW"}}
