@@ -159,8 +159,33 @@ def legendas(secoes_t, saida):
     Path(saida).write_text("\n".join(linhas), encoding="utf-8")
 
 
+def fundo_capa(saida):
+    """Fundo da capa criado pela IA (Cloudflare do canal): close realista de Jesus, luz dourada, espaço embaixo para o texto."""
+    import base64
+    if not (os.environ.get("CF_ACCOUNT_ID") and os.environ.get("CF_API_TOKEN")):
+        return None
+    prompt = ("photorealistic portrait photograph, ultra realistic: Jesus Christ (kind serene face, warm brown eyes, shoulder-length wavy "
+              "brown hair, short neat beard, white linen robe with a beige mantle) looking at the viewer with compassion, soft warm golden "
+              "light behind him, cinematic, natural skin texture, face on the upper half of the image, calm darker space at the bottom, "
+              "shot on an 85mm lens, no text, no letters, not a painting, no halo ring. Jesus is dignified, reverent, fully clothed, "
+              "gentle expression, no blood, no wounds, no crown of thorns")
+    url = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/run/@cf/black-forest-labs/flux-2-klein-4b"
+    for tent in range(2):
+        out = subprocess.run(["curl", "-sS", "--max-time", "150", url, "-H", f"Authorization: Bearer {os.environ['CF_API_TOKEN']}",
+                              "-F", f"prompt={prompt}", "-F", "width=1344", "-F", "height=768", "-F", f"seed={random.randint(1, 99999)}"],
+                             capture_output=True, text=True).stdout
+        try:
+            img = (json.loads(out).get("result") or {}).get("image")
+            if img:
+                Path(saida).write_bytes(base64.b64decode(img)); return saida
+        except Exception:
+            pass
+    return None
+
+
 def capa(r, imagem, saida):
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    imagem = fundo_capa(Path(saida).with_name("fundo_capa.jpg")) or imagem   # foto realista criada pela IA; o banco só se ela falhar
     im = Image.open(imagem).convert("RGB"); CW, CH = 1280, 720
     esc = max(CW / im.width, CH / im.height); im = im.resize((int(im.width * esc) + 1, int(im.height * esc) + 1))
     im = im.crop(((im.width - CW) // 2, (im.height - CH) // 2, (im.width - CW) // 2 + CW, (im.height - CH) // 2 + CH))
