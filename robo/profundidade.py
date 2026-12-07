@@ -90,7 +90,7 @@ def clipe(caminho, saida, segundos, periodo="manha", semente=0, W=W, H=H):
         quadro = cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
         # raios de luz que respiram
         resp = 0.55 + 0.45 * math.sin(2 * math.pi * (k / FPS) / 7.0 + semente)
-        luz = (raios_base * queda * (0.05 * resp))   # luz bem sutil (visual realista, 06/12)[..., None] * cor_luz[None, None, :] / 255.0
+        luz = (raios_base * queda * (0.05 * resp))[..., None] * cor_luz[None, None, :] / 255.0   # luz bem sutil (visual realista, 06/12)
         quadro = quadro + luz * 255 * 0.9
         # poeira dourada / brilho
         camada = np.zeros((H, W), np.float32)
