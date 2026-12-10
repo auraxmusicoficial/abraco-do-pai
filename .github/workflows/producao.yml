@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: for i in 1 2 3 4; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; echo 'instalação falhou, tento de novo'; sleep 30; done
       - run: pip install -q pillow numpy opencv-python-headless onnxruntime
       - uses: actions/cache@v4
         with:
