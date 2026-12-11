@@ -1,6 +1,6 @@
 """ROBÔ MÉDICO — passa no canal a cada 2 horas, confere a saúde e resolve sozinho o que tem remédio conhecido.
-Nunca mexe no código. Para problema novo, escreve um diagnóstico em português e abre um aviso (Issue) no GitHub,
-que chega por e-mail. O boletim do dia fica em estado/medico.md.
+Nunca mexe no código. Para problema novo, escreve um diagnóstico em português e avisa por e-mail: a rodada do médico fica vermelha
+("rodada falhou") com o diagnóstico na página da rodada; se as Issues do repositório estiverem ligadas, abre também um aviso lá. O boletim do dia fica em estado/medico.md.
 
 O que ele confere e o que faz:
  1. Rodadas que falharam (produção, vídeos longos, comunidade):
@@ -347,7 +347,12 @@ def conferir_ligados():
 
 # ------------------------------------------------------------------ avisos (Issues)
 def avisos():
-    abertos = [i for i in gh("GET", "/issues?state=open&per_page=50") if i["title"].startswith("🩺")]
+    try:
+        abertos = [i for i in gh("GET", "/issues?state=open&per_page=50") if i["title"].startswith("🩺")]
+    except urllib.error.HTTPError as e:
+        if e.code in (404, 410):   # Issues desligadas no repositório: o aviso vai pelo e-mail de rodada falhada
+            return
+        raise
     por_chave = {}
     for i in abertos:
         m = re.search(r"\[(.+?)\]$", i["title"])
@@ -400,12 +405,33 @@ def main():
             PROBLEMAS["auth:youtube"] = ("🔴 Autorização do YouTube vencida",
                                          "Não consegui entrar no YouTube com a autorização do robô. Nada será publicado até renovar. "
                                          "Leve este aviso ao Claude (ou veja no Google Cloud se o app está *Em produção*).")
+    if os.environ.get("MEDICO_TESTE") == "1":   # testa se o aviso chega por e-mail (fecha sozinho na rodada seguinte)
+        PROBLEMAS["teste"] = ("✅ Teste do robô médico", "Este é só um teste: se você recebeu este e-mail, os avisos do robô médico estão chegando. "
+                              "Não precisa fazer nada; na próxima rodada (até 2 horas) ele volta ao normal sozinho.")
     try:
         avisos()
     except Exception as e:
         erros.append(f"avisos: {str(e)[:200]}"); traceback.print_exc()
+    # aviso por e-mail: a rodada fica vermelha e o GitHub manda "rodada falhou" ao dono da conta.
+    # Problema novo avisa na hora; problema que continua, no máximo 1 vez por dia.
+    al = M.setdefault("alertados", {})
+    for k in list(al):
+        if k not in PROBLEMAS:
+            al.pop(k)
+    novos = [k for k in PROBLEMAS if al.get(k, "") < (agora() - timedelta(hours=24)).isoformat()]
+    for k in novos:
+        al[k] = agora().isoformat()
+    if PROBLEMAS and os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+            f.write(f"# 🩺 Robô médico — {NOME}\n\n" + "\n\n".join(f"## {t}\n{censurar(c)}" for t, c in PROBLEMAS.values())
+                    + "\n\nBoletim completo: `estado/medico.md`\n")
+    for t, c in PROBLEMAS.values():
+        print(f"::error title={t}::" + censurar(c).replace("\n", " ")[:900])
     boletim(vids, erros)
     ESTADO.write_text(json.dumps(M, ensure_ascii=False, indent=1))
+    if novos:
+        print("Há problema novo: deixo esta rodada vermelha para o GitHub avisar por e-mail.")
+        sys.exit(1)
     print("\n".join(["AÇÕES:"] + ACOES + ["NOTAS:"] + NOTAS + ["PROBLEMAS:"] + [t for t, _ in PROBLEMAS.values()] + ["ERROS:"] + erros))
 
 

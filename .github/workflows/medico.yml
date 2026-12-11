@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "7 */2 * * *"   # a cada 2 horas
   workflow_dispatch:
+    inputs:
+      teste:
+        description: "1 = abre um aviso de teste"
+        default: "0"
 permissions:
   contents: write
   actions: write
@@ -22,6 +26,7 @@ jobs:
         env:
           SEGREDOS: ${{ secrets.ABRACO_SECRETS }}
           GH_TOKEN: ${{ github.token }}
+          MEDICO_TESTE: ${{ github.event.inputs.teste }}
         run: |
           eval "$(python3 -c "import json,os,shlex;d=json.loads(os.environ['SEGREDOS']);print('\n'.join(f'export {k}={shlex.quote(str(v))}' for k,v in d.items()))")"
           cd robo && python3 medico.py
