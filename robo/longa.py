@@ -322,7 +322,7 @@ def main():
         reg.append({"data": data, "live_id": bid, "titulo": r["titulo"], "min": round(dur(video) / 60, 1)})
         salvar(EST / "longas.json", reg)
         subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: live agendada' "
-                       "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
+                       "&& for i in 1 2 3; do git -c user.name=robo -c user.email=robo@users.noreply.github.com pull -q --rebase && git push -q && break; sleep 5; done", shell=True, cwd=RAIZ)
         try:
             from main import avisar
             avisar(f"Live de hoje agendada para 21h: {r['nome_oracao']} ({dur(video) / 60:.0f} min)")
@@ -343,7 +343,7 @@ def main():
     reg.append({"data": data, "video_id": vid, "titulo": r["titulo"], "min": round(dur(video) / 60, 1)})
     salvar(EST / "longas.json", reg)
     subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: longa' "
-                   "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
+                   "&& for i in 1 2 3; do git -c user.name=robo -c user.email=robo@users.noreply.github.com pull -q --rebase && git push -q && break; sleep 5; done", shell=True, cwd=RAIZ)
     try:
         from main import avisar
         avisar(f"Oração longa agendada para {HORA}: {r['titulo']} ({dur(video) / 60:.0f} min)")

@@ -132,7 +132,7 @@ def um_short(periodo, data, publicar=True):
     salvar(EST / "publicacoes.json", reg)
     # salva no GitHub na hora (não só no fim), para outra rodada do robô ver que este horário já foi feito
     subprocess.run("git add estado && git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm 'orações: registro' "
-                   "&& git pull -q --rebase && git push -q", shell=True, cwd=RAIZ)
+                   "&& for i in 1 2 3; do git -c user.name=robo -c user.email=robo@users.noreply.github.com pull -q --rebase && git push -q && break; sleep 5; done", shell=True, cwd=RAIZ)
     return r, vid
 
 
