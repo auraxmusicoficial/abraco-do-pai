@@ -5,6 +5,8 @@ on:
     - cron: "17 6 * * 1"   # toda segunda, completa o acervo
 permissions:
   contents: write
+env:
+  PYTHONUNBUFFERED: "1"   # mensagens do robô aparecem na hora (e ficam no registro mesmo se a rodada for interrompida)
 jobs:
   acervo:
     runs-on: ubuntu-latest

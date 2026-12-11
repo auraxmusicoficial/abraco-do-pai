@@ -14,6 +14,8 @@ permissions:
 concurrency:
   group: medico
   cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: "1"   # mensagens do robô aparecem na hora (e ficam no registro mesmo se a rodada for interrompida)
 jobs:
   medico:
     runs-on: ubuntu-latest
