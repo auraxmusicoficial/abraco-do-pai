@@ -1,14 +1,14 @@
 # Boletim do robô médico — abraco-do-pai
-Atualizado em 13/12/2026 17:54 (Brasília)
+Atualizado em 13/12/2026 20:01 (Brasília)
 
 ## Próximos vídeos agendados no YouTube
-- 13/12 20:00 — Antes de Dormir, Faça Esta Oração de Proteção 🙏 #oração #deus #jesus #fé
+- (nenhum encontrado)
 
 ## O que eu fiz agora
-- rodei longa.yml de novo — falta o vídeo longo de 13/12 às 18:30 na agenda do YouTube
+- fechei aviso resolvido: 🩺 🟠 Falta o vídeo longo de 13/12 às 18:30 [falta:vídeo longo
 
 ## Observações
 - nenhuma
 
 ## Avisos abertos
-- 🟠 Falta o vídeo longo de 13/12 às 18:30
+- nenhum
