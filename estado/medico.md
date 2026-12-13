@@ -1,8 +1,9 @@
 # Boletim do robô médico — abraco-do-pai
-Atualizado em 13/12/2026 02:58 (Brasília)
+Atualizado em 13/12/2026 04:54 (Brasília)
 
 ## Próximos vídeos agendados no YouTube
-- (nenhum encontrado)
+- 13/12 07:00 — Esta Manhã, Ore Pela Liberação e Perdão 🙏 #oração #deus #jesus #fé
+- 13/12 12:00 — Antes de Tarde, Ore Pela Proteção da Família 🙏 #oração #deus #jesus #fé
 
 ## O que eu fiz agora
 - nada: estava tudo certo
