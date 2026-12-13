@@ -1,8 +1,12 @@
 {
  "dia": "2026-12-13",
- "despachos": {},
+ "despachos": {
+  "longa.yml": 1
+ },
  "tratados": [],
- "faltando": {},
+ "faltando": {
+  "falta:vídeo longo:2026-12-13T21:30:00+00:00": "2026-12-13T17:04:59.698078+00:00"
+ },
  "assinaturas": {},
  "alertados": {}
 }
