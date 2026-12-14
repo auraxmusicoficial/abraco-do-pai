@@ -43,7 +43,8 @@ GANCHOS = ["uma frase curta e direta para a dor (ex.: 'Você está cansado de lu
            "uma pergunta curta que toca fundo (ex.: 'Quem cuida de você quando você cuida de todo mundo?')",
            "uma verdade de Deus dita com força e carinho (ex.: 'Deus não esqueceu do seu pedido.')",
            "falando como um amigo do lado (ex.: 'Ei... respira. Eu vou orar com você agora.')"]
-ESTILO_TITULO = ("TÍTULO: direto, emocional, que crie conexão na hora, como se o vídeo fosse feito para AQUELA pessoa; de 4 a 9 palavras; "
+ESTILO_TITULO = ("TÍTULO: direto, emocional e forte, que faça a pessoa pensar 'isso é para mim' na hora: fala COM ela (você, seu, sua, quem) "
+                 "sobre uma dor ou situação concreta, nada genérico como 'transforma seu coração'; de 4 a 9 palavras; "
                  "sem promessas que não se cumprem (nada de 'garantido', 'em 24 horas', 'cura certa'). Exemplos do estilo (não copie): "
                  "'Oração Para Quem Não Aguenta Mais', 'Deus Viu Cada Lágrima Sua Esta Semana', 'Não Durma Sem Entregar Isso a Deus', "
                  "'Seu Filho Precisa Desta Oração Hoje', 'Quando a Ansiedade Apertar, Diga Isto', 'Deus Não Esqueceu do Seu Pedido', "
@@ -98,6 +99,18 @@ Responda só em JSON:
             problemas.append("o título usa um começo proibido ou promessa exagerada; escreva no estilo dos exemplos")
         if tit.lower() in {t.lower() for t in recentes} or any(" ".join(tit.lower().split()[:3]) == " ".join(t.lower().split()[:3]) for t in recentes):
             problemas.append("o título repete ou começa igual a um título recente; crie outro")
+        if not re.search(r"\b(você|voce|seu|sua|seus|suas|te|teu|tua|quem)\b", tit, re.I):
+            problemas.append("o título deve falar direto com a pessoa (você/seu/sua/quem) sobre uma dor concreta")
+        if not problemas:   # conferência bíblica: a citação tem que bater com o versículo
+            try:
+                ck = json.loads(gerar(f"Bible check. Reference given: {r.get('versiculo_ref')}. Portuguese prayer text: \"{r.get('texto', '')}\". "
+                                      "Does every Bible quote or paraphrase in the text match the book/chapter it is attributed to (any common "
+                                      'translation)? Answer JSON: {"ok": true/false, "correto": "the right reference if wrong, else empty"}',
+                                      sistema="You are a careful Bible scholar.", json_saida=True, max_tokens=200))
+                if not ck.get("ok"):
+                    problemas.append("a citação bíblica não corresponde à referência" + (f" (o certo é {ck['correto']}: corrija no texto e no versiculo_ref)" if ck.get("correto") else "; use um versículo de que tenha certeza"))
+            except Exception as e:
+                print("conferência bíblica indisponível:", str(e)[:80])
         if len(re.split(r"(?<=[.!?…])\s", r.get("texto", "").strip())[0].split()) > 14:
             problemas.append("a primeira frase (gancho) deve ter no máximo 12 palavras")
         if any(e in txt for e in errado):
