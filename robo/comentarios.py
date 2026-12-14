@@ -123,5 +123,30 @@ def main(maximo=15):
     print(f"ok comentários: {feitos_agora} respondidos, {alertas} alertas")
 
 
+def estatisticas():
+    """Números do canal e de cada vídeo (inscritos, visualizações, curtidas) -> estado/estatisticas.json."""
+    h = {"Authorization": "Bearer " + token()}
+    def get(u):
+        return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=60))
+    ch = get("https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&mine=true")["items"][0]
+    ids = [x["video_id"] for x in (ler(EST / "publicacoes.json", []) + ler(EST / "longas.json", [])) if x.get("video_id")][-150:]
+    vids = []
+    for i in range(0, len(ids), 50):
+        r = get("https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,status,contentDetails&id=" + ",".join(ids[i:i + 50]))
+        for v in r.get("items", []):
+            st = v.get("statistics", {})
+            vids.append({"id": v["id"], "titulo": v["snippet"]["title"][:70], "publicado": v["snippet"].get("publishedAt"),
+                         "status": v["status"].get("privacyStatus"), "duracao": v["contentDetails"].get("duration"),
+                         "views": int(st.get("viewCount", 0)), "likes": int(st.get("likeCount", 0)), "coment": int(st.get("commentCount", 0))})
+    dados = {"canal": ch["snippet"]["title"], "inscritos": ch["statistics"].get("subscriberCount"),
+             "views_total": ch["statistics"].get("viewCount"), "videos": ch["statistics"].get("videoCount"), "lista": vids}
+    salvar(EST / "estatisticas.json", dados)
+    print(f"ESTATISTICAS: {dados['inscritos']} inscritos, {dados['views_total']} views, {len(vids)} vídeos")
+
+
 if __name__ == "__main__":
     main()
+    try:
+        estatisticas()
+    except Exception as e:
+        print("estatísticas falharam:", e)
