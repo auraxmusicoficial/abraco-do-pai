@@ -101,9 +101,16 @@ def roteiro(rnd):
     base = (f'Oração longa do canal cristão "Abraço do Pai" (YouTube, ~12 minutos), português do Brasil. Nome da oração: "{nome}" '
             f"(foco principal: {tema}). Quem fala é um NARRADOR que ora pela pessoa (NUNCA em primeira pessoa como Jesus ou Deus). "
             "Tom manso, acolhedor, reverente; sem promessas absolutas; frases curtas com pausas (use reticências ...). Sem emojis.")
-    meta = json.loads(gerar(base + f'\nResponda só em JSON: {{"titulo": "título com o nome da oração, até 9 palavras, ex.: '
-                                   f"'{nome} Poderosa — 12 Minutos com Deus'\", \"descricao\": \"3 linhas\", "
-                                   f'"hashtags": ["#oração", "... 6 no total"]}}', json_saida=True))
+    import roteiro as _rt
+    recentes = [x.get("titulo", "") for x in ler(EST / "longas.json", [])[-20:]]
+    meta = json.loads(gerar(base + "\nTÍTULO: emocional e direto, que crie conexão com quem está sofrendo, E com as palavras que as pessoas "
+                                   "buscam no YouTube (ex.: 'oração para dormir', 'oração da madrugada', 'oração pela família'); até 12 palavras; "
+                                   "sem promessas que não se cumprem. Exemplos do estilo (não copie): 'Oração Para Dormir em Paz | Entregue Tudo a "
+                                   "Deus Esta Noite', 'Oração Para Quem Está Passando Pela Pior Fase da Vida', 'Oração da Madrugada Para Quem Não "
+                                   "Consegue Dormir', 'Oração Para Quando a Ansiedade Não Deixa Respirar'. NÃO use o modelo '— 12 Minutos de...'. "
+                                   f"Não repita estes títulos recentes: {json.dumps(recentes, ensure_ascii=False)}\n"
+                                   f'Responda só em JSON: {{"titulo": "...", "descricao": "3 linhas", "hashtags": ["#oração", "... 6 no total"]}}',
+                            json_saida=True))
     if isinstance(meta, list):
         meta = meta[0] if meta and isinstance(meta[0], dict) else {}
     secoes, anterior = [], ""

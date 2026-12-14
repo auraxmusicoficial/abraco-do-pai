@@ -1,6 +1,6 @@
 """Roteiro da oração (IA grátis: Groq, com Gemini de reserva). Português do Brasil.
 Formato que fazia o canal crescer: oração direcionada a quem assiste, gentil, pedindo o nome de alguém nos comentários."""
-import json, random
+import json, random, re
 from comum import EST, ler, salvar
 from ia import gerar
 
@@ -19,13 +19,12 @@ NOITE = [("Oração para Dormir em Paz", "sono tranquilo e descanso"), ("Oraçã
          ("Oração para Acalmar a Mente", "paz na mente antes de dormir"), ("Oração de Proteção da Noite", "proteção durante a noite")]
 PERIODO = {"manha": ("nesta manhã", "bom dia"), "tarde": ("nesta tarde", "boa tarde"), "noite": ("nesta noite", "boa noite")}
 
-SISTEMA = """Você escreve orações para o canal cristão "Abraço do Pai" (Shorts de ~1min45), em português do Brasil.
+SISTEMA = """Você escreve orações para o canal cristão "Abraço do Pai" (Shorts de cerca de 1 minuto), em português do Brasil.
 Quem fala é um NARRADOR que ora pela pessoa (NUNCA fale como se fosse Jesus ou Deus em primeira pessoa).
 Tom: manso, acolhedor, reverente, nunca agressivo, nunca promessas absolutas de cura ou dinheiro, nada de medo ou culpa.
 Estrutura:
-1) GANCHO nos primeiros 3 segundos ligado a um MOMENTO DA ROTINA ou a uma DOR real de quem assiste, mudando a cada vídeo
-   (ex.: "Antes de começar o seu dia, pare um minuto e faça esta oração comigo...", "Antes de dormir esta noite, entregue tudo a Deus...",
-   "Se hoje você acordou com o coração apertado, esta oração é para você...", "Antes de sair de casa, cubra a sua família com esta oração...").
+1) GANCHO nos primeiros 3 segundos: no máximo 12 palavras, falando DIRETO com a dor ou a situação de quem assiste, no estilo pedido
+   no gancho de cada vídeo (muda sempre).
    Diga o NOME DA ORAÇÃO na primeira ou segunda frase. NÃO comece com "Bom dia/Boa tarde/Boa noite" nem "posso orar por você";
    uma saudação do horário pode aparecer no meio, de forma natural, e só a do horário certo ({saudacao}).
 2) convite curto para escrever nos comentários O SEU NOME e o nome de quem a pessoa quer abençoar;
@@ -39,6 +38,20 @@ Estrutura:
 Frases curtas, com pausas (use reticências ... ). Sem emojis no texto falado."""
 
 
+GANCHOS = ["uma frase curta e direta para a dor (ex.: 'Você está cansado de lutar sozinho... eu sei.')",
+           "uma cena pequena e concreta do dia a dia (ex.: 'A conta em cima da mesa... e o coração apertado.')",
+           "uma pergunta curta que toca fundo (ex.: 'Quem cuida de você quando você cuida de todo mundo?')",
+           "uma verdade de Deus dita com força e carinho (ex.: 'Deus não esqueceu do seu pedido.')",
+           "falando como um amigo do lado (ex.: 'Ei... respira. Eu vou orar com você agora.')"]
+ESTILO_TITULO = ("TÍTULO: direto, emocional, que crie conexão na hora, como se o vídeo fosse feito para AQUELA pessoa; de 4 a 9 palavras; "
+                 "sem promessas que não se cumprem (nada de 'garantido', 'em 24 horas', 'cura certa'). Exemplos do estilo (não copie): "
+                 "'Oração Para Quem Não Aguenta Mais', 'Deus Viu Cada Lágrima Sua Esta Semana', 'Não Durma Sem Entregar Isso a Deus', "
+                 "'Seu Filho Precisa Desta Oração Hoje', 'Quando a Ansiedade Apertar, Diga Isto', 'Deus Não Esqueceu do Seu Pedido', "
+                 "'Você Não Chegou Até Aqui Para Desistir', 'Se a Conta Vence Amanhã, Ore Isto Hoje'. "
+                 "PROIBIDO começar com 'Esta Manhã', 'Nesta Tarde', 'Nesta Manhã', 'Esta Oração', 'Antes de Dormir, Faça', 'Antes de'.")
+TIT_RUIM = re.compile(r"^(esta manh|nesta tarde|nesta manh|esta noite|nesta noite|esta oraç|antes de)|garantid|24 ?h|cura cert", re.I)
+
+
 def escolher_tema(periodo):
     usados = ler(EST / "temas_usados.json", [])
     base = NOITE + [o for o in ORACOES if "Medo" in o[0] or "Ansiedade" in o[0] or "Consolo" in o[0]] if periodo == "noite" else ORACOES
@@ -48,15 +61,20 @@ def escolher_tema(periodo):
     return nome, tema
 
 
-def criar(periodo="manha", tema=None, palavras=(240, 280)):
+def criar(periodo="manha", tema=None, palavras=(125, 155)):
     nome, tema = (tema, tema) if isinstance(tema, str) else (tema or escolher_tema(periodo))
     quando, saudacao = PERIODO[periodo]
     aberturas = ler(EST / "aberturas.json", [])
+    recentes = [p.get("titulo", "").split(" 🙏")[0] for p in ler(EST / "publicacoes.json", [])[-30:]]
+    gancho = random.choice(GANCHOS)
     pedido = f"""Nome da oração: {nome}. Tema: {tema}. Horário: {quando}.
-Escreva o texto FALADO com {palavras[0]} a {palavras[1]} palavras (o vídeo tem ~1min45 com voz lenta).
+Estilo do gancho da primeira frase: {gancho}.
+{ESTILO_TITULO}
+O título NÃO pode repetir nem se parecer com estes títulos recentes: {json.dumps(recentes, ensure_ascii=False)}
+Escreva o texto FALADO com {palavras[0]} a {palavras[1]} palavras (o vídeo tem cerca de 1 minuto: curto, intenso, sem enrolação).
 NÃO repita nenhuma destas aberturas recentes: {json.dumps(aberturas[-10:], ensure_ascii=False)}
 Responda só em JSON:
-{{"titulo": "título com promessa e emoção, de 5 a 9 palavras, que contenha o tipo da oração, no estilo: 'Antes de Dormir, Faça Esta Oração de Proteção', 'Esta Oração é Para Quem Precisa de Cura Hoje', 'Antes de Sair de Casa, Ore Pela Sua Família'",
+{{"titulo": "título no estilo pedido acima",
  "frase_comentario": "frase curta de 3 a 6 palavras que a pessoa vai escrever nos comentários, ligada ao tema, ex.: 'Senhor, guia meus passos', 'Eu recebo a cura, amém'",
  "versiculo_ref": "SÓ com números, ex.: Salmos 23:1 ou Filipenses 4:7 (este aparece escrito na tela)",
  "frase_tela": "a ideia do versículo em até 12 palavras, com suas palavras",
@@ -72,8 +90,16 @@ Responda só em JSON:
         txt = r.get("texto", "").lower()
         inicio = " ".join(txt.split()[:5])
         problemas = []
-        if len(txt.split()) < palavras[0] - 15:
-            problemas.append(f"escreva PELO MENOS {palavras[0]} palavras")
+        n = len(txt.split())
+        if n < palavras[0] - 15 or n > palavras[1] + 20:
+            problemas.append(f"o texto falado deve ter de {palavras[0]} a {palavras[1]} palavras (tem {n})")
+        tit = (r.get("titulo") or "").strip()
+        if TIT_RUIM.search(tit):
+            problemas.append("o título usa um começo proibido ou promessa exagerada; escreva no estilo dos exemplos")
+        if tit.lower() in {t.lower() for t in recentes} or any(" ".join(tit.lower().split()[:3]) == " ".join(t.lower().split()[:3]) for t in recentes):
+            problemas.append("o título repete ou começa igual a um título recente; crie outro")
+        if len(re.split(r"(?<=[.!?…])\s", r.get("texto", "").strip())[0].split()) > 14:
+            problemas.append("a primeira frase (gancho) deve ter no máximo 12 palavras")
         if any(e in txt for e in errado):
             problemas.append("não use saudação de outro horário")
         if txt.startswith(("bom dia", "boa tarde", "boa noite")) or "posso orar por você" in txt[:80] or inicio in usadas:

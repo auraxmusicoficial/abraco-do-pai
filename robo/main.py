@@ -137,6 +137,11 @@ def um_short(periodo, data, publicar=True):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "roteiro":   # só testa o texto (não gasta imagem, não publica)
+        for per in ("manha", "tarde", "noite"):
+            r = roteiro.criar(per)
+            print(f"\n=== {per} | {r['nome_oracao']}\nTÍTULO: {r['titulo']}\nPALAVRAS: {len(r['texto'].split())}\nTEXTO: {r['texto']}")
+        return
     teste = len(sys.argv) > 1 and sys.argv[1] == "teste"
     data = datetime.now(BRT).strftime("%Y-%m-%d")
     feitos, erros = [], []
