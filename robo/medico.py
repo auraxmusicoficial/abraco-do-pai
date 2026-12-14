@@ -61,6 +61,8 @@ def agenda():
                 pronto_shorts = _em(d, 6, 30)     # a produção do dia roda de madrugada
                 for hh, mm in shorts:
                     t = _em(d, hh, mm); out.append((t, "Short", "producao.yml", max(t - pronto_shorts, timedelta(minutes=40))))
+                if NOME == "abraco-do-pai" and d.weekday() in (1, 3, 6):
+                    continue   # terça, quinta e domingo a oração longa vira a live das 21h (não sobe como vídeo às 18h30)
                 t = _em(d, *longo); out.append((t, "vídeo longo", "longa.yml", max(t - _em(d, 12, 30), timedelta(minutes=40))))
     return out
 
@@ -361,9 +363,14 @@ def avisos():
     for chave, (titulo, corpo) in PROBLEMAS.items():
         if chave in por_chave:
             continue
-        gh("POST", "/issues", {"title": f"🩺 {titulo} [{chave}]"[:250],
-                               "body": censurar(corpo) + "\n\n_Aviso automático do robô médico. Ele fecha este aviso sozinho quando o problema sumir._"})
-        ACOES.append(f"abri aviso: {titulo}")
+        try:
+            gh("POST", "/issues", {"title": f"🩺 {titulo} [{chave}]"[:250],
+                                   "body": censurar(corpo) + "\n\n_Aviso automático do robô médico. Ele fecha este aviso sozinho quando o problema sumir._"})
+            ACOES.append(f"abri aviso: {titulo}")
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):   # Issues desligadas: o aviso vai pelo e-mail de rodada falhada
+                return
+            raise
     for chave, i in por_chave.items():
         if chave not in PROBLEMAS:
             gh("POST", f"/issues/{i['number']}/comments", {"body": "✅ Resolvido: o problema não aparece mais. Fechando o aviso."})
