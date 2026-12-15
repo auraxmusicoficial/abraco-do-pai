@@ -522,7 +522,7 @@
    "duracao": "PT1M37S",
    "views": 2,
    "likes": 1,
-   "coment": 1
+   "coment": 2
   },
   {
    "id": "xtgL2wnzTzw",
@@ -650,7 +650,7 @@
    "publicado": "2026-12-11T21:30:33Z",
    "status": "public",
    "duracao": "PT13M39S",
-   "views": 56,
+   "views": 57,
    "likes": 1,
    "coment": 0
   },
@@ -670,7 +670,7 @@
    "publicado": "2026-12-14T21:30:28Z",
    "status": "public",
    "duracao": "PT13M4S",
-   "views": 0,
+   "views": 1,
    "likes": 0,
    "coment": 0
   }
