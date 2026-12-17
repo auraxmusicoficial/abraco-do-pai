@@ -166,33 +166,85 @@ def legendas(secoes_t, saida):
     Path(saida).write_text("\n".join(linhas), encoding="utf-8")
 
 
-def fundo_capa(saida):
-    """Fundo da capa criado pela IA (Cloudflare do canal): close realista de Jesus, luz dourada, espaço embaixo para o texto."""
+# Capas VARIADAS (combinado com Felipe em 16/12/2026): de 9/12 em diante todas as capas eram o mesmo rosto de Jesus de frente e as
+# visualizações caíram. Agora cada tema ganha uma cena diferente e o robô evita repetir a cena (e a "cara") das últimas capas.
+CENAS = {
+    "maos": "close-up of weathered hands clasped in prayer over an old open Bible on a wooden table, warm window light, dust in the air",
+    "familia": "a family of four embracing on a hill at golden sunset, seen from behind, long warm shadows, wheat field",
+    "porta": "warm golden light pouring through a half-open old wooden door into a dark stone room, rays of light on the floor",
+    "caminho": "a narrow path through a golden wheat field at sunrise leading to a distant light, soft mist",
+    "ovelha": "Jesus Christ carrying a small white lamb on his shoulders, seen from the side, green hills at dawn, white linen robe",
+    "ceu": "majestic sunbeams breaking through dark clouds over mountains at sunrise, dramatic sky, small figure praying on a rock",
+    "vela": "a single candle flame glowing beside an open Bible in a dark quiet room at night, warm cozy light",
+    "mar": "Jesus Christ walking on a calm sea at dawn, seen from a distance, golden reflection on the water, mist",
+    "oracao": "a woman kneeling in prayer in a sunlit old chapel, side view, eyes closed, light through stained windows",
+    "cruz": "a simple wooden cross on a green hill at golden sunrise, sky full of light, peaceful",
+    "getsemani": "Jesus Christ praying in the garden of olive trees at night, side profile, kneeling by a rock, soft lantern light",
+    "crianca": "a child sleeping peacefully in a cozy bed, soft moonlight through the window, a small cross on the wall",
+    "pomba": "a white dove flying through golden light rays in a blue sky, soft clouds",
+    "mao_estendida": "the hand of Jesus Christ reaching out toward the viewer, white linen sleeve, warm golden light, face softly out of focus",
+}
+TEMA_CENAS = [("filh", ["crianca", "familia"]), ("famíl", ["familia", "crianca"]), ("casament", ["familia", "maos"]),
+              ("consol", ["maos", "vela"]), (r"dor\b", ["maos", "vela"]), ("libert", ["porta", "cruz"]), ("prote", ["ovelha", "ceu"]),
+              ("paz", ["mar", "vela"]), ("dorm", ["vela", "crianca"]), ("noite", ["vela", "getsemani"]), ("madrugada", ["vela", "getsemani"]),
+              ("milagre", ["ceu", "mao_estendida"]), ("cura", ["mao_estendida", "maos"]), ("medo", ["mar", "caminho"]),
+              ("ansied", ["mar", "caminho"]), ("perdão", ["cruz", "maos"]), ("esperan", ["caminho", "pomba"]),
+              ("sabedor", ["vela", "getsemani"]), ("amor", ["mao_estendida", "familia"]), ("gratid", ["ceu", "oracao"]),
+              ("prosper", ["caminho", "porta"]), ("emprego", ["porta", "caminho"]), ("fé", ["oracao", "ceu"])]
+
+
+def _cena(nome, recentes, tentativa=0):
+    n = (nome or "").lower(); pref = []
+    for k, cs in TEMA_CENAS:
+        if re.search(r"\b" + k, n):
+            pref += [c for c in cs if c not in pref]
+    livres = [c for c in pref if c not in recentes] + [c for c in CENAS if c not in recentes and c not in pref]
+    return (livres or list(CENAS))[min(tentativa, len(livres or CENAS) - 1)]
+
+
+def _assinatura(arquivo):
+    """'Impressão digital' pequena da imagem para saber se ficou parecida com capas recentes."""
+    from PIL import Image
+    im = Image.open(arquivo).convert("L").resize((9, 8))
+    px = list(im.getdata())
+    return "".join("1" if px[r * 9 + c] > px[r * 9 + c + 1] else "0" for r in range(8) for c in range(8))
+
+
+def fundo_capa(saida, nome=""):
+    """Fundo da capa criado pela IA (Cloudflare do canal), com uma cena diferente para cada tema e sem repetir as últimas capas."""
     import base64
     if not (os.environ.get("CF_ACCOUNT_ID") and os.environ.get("CF_API_TOKEN")):
         return None
-    prompt = ("photorealistic portrait photograph, ultra realistic: Jesus Christ (kind serene face, warm brown eyes, shoulder-length wavy "
-              "brown hair, short neat beard, white linen robe with a beige mantle) looking at the viewer with compassion, soft warm golden "
-              "light behind him, cinematic, natural skin texture, face on the upper half of the image, calm darker space at the bottom, "
-              "shot on an 85mm lens, no text, no letters, not a painting, no halo ring. Jesus is dignified, reverent, fully clothed, "
-              "gentle expression, no blood, no wounds, no crown of thorns")
+    hist = ler(EST / "capas.json", [])
+    recentes = [h["cena"] for h in hist[-5:]]
     url = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/run/@cf/black-forest-labs/flux-2-klein-4b"
-    for tent in range(2):
+    for tent in range(3):
+        cena = _cena(nome, recentes, tent)
+        prompt = ("photorealistic cinematic photograph, ultra realistic, emotional and reverent Christian image: " + CENAS[cena] +
+                  ". Main subject in the upper two thirds, calm darker space at the bottom for text, soft warm golden tones, shot on an 85mm lens, "
+                  "no text, no letters, not a painting, no halo ring. If Jesus appears he is dignified, fully clothed, gentle, no blood, no wounds")
         out = subprocess.run(["curl", "-sS", "--max-time", "150", url, "-H", f"Authorization: Bearer {os.environ['CF_API_TOKEN']}",
                               "-F", f"prompt={prompt}", "-F", "width=1344", "-F", "height=768", "-F", f"seed={random.randint(1, 99999)}"],
                              capture_output=True, text=True).stdout
         try:
             img = (json.loads(out).get("result") or {}).get("image")
-            if img:
-                Path(saida).write_bytes(base64.b64decode(img)); return saida
-        except Exception:
-            pass
+            if not img:
+                continue
+            Path(saida).write_bytes(base64.b64decode(img))
+            ass = _assinatura(saida)
+            if any(sum(a != b for a, b in zip(ass, h.get("ass", ""))) < 14 for h in hist[-8:] if h.get("ass")):
+                print("capa parecida demais com uma recente: faço outra"); recentes.append(cena); continue
+            salvar(EST / "capas.json", (hist + [{"nome": nome, "cena": cena, "ass": ass}])[-40:])
+            print("capa: cena", cena)
+            return saida
+        except Exception as e:
+            print("AVISO fundo da capa:", e)
     return None
 
 
 def capa(r, imagem, saida):
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
-    imagem = fundo_capa(Path(saida).with_name("fundo_capa.jpg")) or imagem   # foto realista criada pela IA; o banco só se ela falhar
+    imagem = fundo_capa(Path(saida).with_name("fundo_capa.jpg"), r.get("nome_oracao", "")) or imagem   # foto realista criada pela IA; o banco só se ela falhar
     im = Image.open(imagem).convert("RGB"); CW, CH = 1280, 720
     esc = max(CW / im.width, CH / im.height); im = im.resize((int(im.width * esc) + 1, int(im.height * esc) + 1))
     im = im.crop(((im.width - CW) // 2, (im.height - CH) // 2, (im.width - CW) // 2 + CW, (im.height - CH) // 2 + CH))
