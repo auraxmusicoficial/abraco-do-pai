@@ -2,7 +2,7 @@
  "canal": "Abraço Do Pai",
  "inscritos": "2340",
  "views_total": "144718",
- "videos": "159",
+ "videos": "160",
  "lista": [
   {
    "id": "Q8MVDeAhxfQ",
@@ -170,7 +170,7 @@
    "publicado": "2026-12-01T15:00:26Z",
    "status": "public",
    "duracao": "PT1M14S",
-   "views": 940,
+   "views": 944,
    "likes": 137,
    "coment": 30
   },
@@ -280,7 +280,7 @@
    "publicado": "2026-12-05T10:00:04Z",
    "status": "public",
    "duracao": "PT1M13S",
-   "views": 221,
+   "views": 222,
    "likes": 25,
    "coment": 2
   },
@@ -630,6 +630,36 @@
    "publicado": "2026-12-16T23:00:03Z",
    "status": "public",
    "duracao": "PT1M4S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "u7G1LI4099U",
+   "titulo": "Sua Decisão Está Difícil? Ore Agora 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-17T10:00:37Z",
+   "status": "public",
+   "duracao": "PT56S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "BRLAZTxsI1U",
+   "titulo": "Seu Milagre Está Próximo, Não Desista 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-17T06:47:24Z",
+   "status": "private",
+   "duracao": "PT1M14S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "9Wergb5KtT0",
+   "titulo": "Quando a Noite Chega e Seu Cansaço Aperta 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-17T06:57:43Z",
+   "status": "private",
+   "duracao": "PT1M3S",
    "views": 0,
    "likes": 0,
    "coment": 0
