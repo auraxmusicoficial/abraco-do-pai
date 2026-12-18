@@ -11,21 +11,11 @@ MODELO = "@cf/black-forest-labs/flux-2-klein-4b"
 REF = RAIZ / "assets" / "referencia_jesus.jpg"
 JESUS = ("Jesus Christ (kind serene face, warm brown eyes, shoulder-length wavy brown hair, short neat beard, "
          "white linen robe with a beige mantle)")
-RESPEITO = ("Jesus is always dignified, reverent and fully clothed in modest robes; gestures are gentle and pastoral (a hand on the "
-            "shoulder, praying together, a blessing, a warm look); children appear only together with their parents or family; "
-            "no blood, no wounds, no crown of thorns, no romantic or ambiguous closeness, no bedrooms or beds, no lying down together")
-# identidade do Abraço do Pai (06/12/2026): "Jesus perto de você" — FOTO realista, closes de Jesus olhando e acolhendo, luz dourada
-ESTILO = ("photorealistic photograph, ultra realistic, natural skin texture, shot on an 85mm portrait lens, shallow depth of field, "
-          "soft warm golden light, cinematic color grading, emotional, compassionate and hopeful, correct hands and faces, vertical 9:16 "
-          "composition, no text, no letters, no watermark, not a painting, not a drawing, not an illustration, no halo ring")
-LUZ = {"manha": "early morning golden sunrise light", "tarde": "warm golden afternoon light",
-       "noite": "night, warm golden lamp light, soft shadows"}
-GUIA = """- At least {n_j} scenes show JESUS (write the word JESUS in them), most of them CLOSE-UPS: Jesus looking at the viewer with compassion,
-  Jesus smiling gently, Jesus praying with closed eyes, Jesus reaching out his hand toward the viewer, Jesus placing a hand on the shoulder
-  of a tired person, Jesus comforting a family — always matching what the prayer says.
-- The other scenes: warm, realistic moments matching the theme (a person praying, hands on an open Bible, a sunrise over a home).
-- Scene 1 is a close, emotional, realistic portrait of Jesus looking straight at the viewer (it becomes the thumbnail).
-- """ + RESPEITO + "."
+ESTILO = ("cinematic biblical painting, realistic oil painting style, soft warm light, gentle volumetric light rays, peaceful and "
+          "reverent mood, rich detail, natural correct hands and faces, vertical 9:16 composition, no text, no letters, no "
+          "signature, no watermark, no halo ring, no modern objects")
+LUZ = {"manha": "early morning golden sunrise light", "tarde": "bright warm afternoon sunlight",
+       "noite": "night scene, soft moonlight, starry sky and warm candle or lamp light"}
 
 
 def disponivel():
@@ -36,8 +26,12 @@ def cenas(r, n=7):
     """Pede à IA as cenas que combinam com a oração (em inglês, para o Flux)."""
     pedido = f"""This is a Christian prayer video (Portuguese). Theme: {r['tema']}. Time of day: {r['periodo']}.
 Prayer text: {r['texto'][:1800]}
-Describe {n} DIFFERENT realistic photo scenes that follow the prayer from start to end. Rules:
-{GUIA.format(n_j=n - 2)}
+Describe {n} DIFFERENT painting scenes that follow the prayer from start to end. Rules:
+- Exactly {n - 2} scenes show Jesus Christ (write the word JESUS in them): comforting, blessing, praying, walking with people,
+  welcoming with open arms, laying a hand on a shoulder, with families, children, elderly, workers — matching what the prayer says.
+- 2 scenes WITHOUT Jesus: symbolic and calm (e.g. hands praying with light, open door with light, sunrise over fields, a dove,
+  a lit candle, a peaceful home, a calm lake), matching the theme.
+- Scene 1 must be a beautiful close, welcoming portrait of Jesus looking at the viewer (it becomes the thumbnail).
 - Reverent and hopeful. No crucifixion, no blood, no sadness exaggerated, no crowds bigger than 6 people.
 - Each scene: one sentence in English, concrete (who, where, action, light).
 - For each scene, "inicio" = the first 3 to 5 words (copied EXACTLY, in Portuguese) of the prayer sentence where this scene
@@ -55,7 +49,7 @@ Return JSON: {{"cenas": [{{"cena": "...", "inicio": "..."}}]}}"""
 
 def pintar(desc, periodo, saida, semente=None):
     tem_jesus = "jesus" in desc.lower()
-    prompt = f"{desc.replace('JESUS', JESUS).replace('Jesus', JESUS) if tem_jesus else desc}. {LUZ[periodo]}. {ESTILO}" + (f". {RESPEITO}" if tem_jesus else "")
+    prompt = f"{desc.replace('JESUS', JESUS).replace('Jesus', JESUS) if tem_jesus else desc}. {LUZ[periodo]}. {ESTILO}"
     campos = ["-F", f"prompt={prompt[:2000]}", "-F", "width=768", "-F", "height=1344"]
     if semente is not None:
         campos += ["-F", f"seed={semente}"]
@@ -88,7 +82,7 @@ def conferir(arquivos):
     partes = [{"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(Path(a).read_bytes()).decode()}} for a in arquivos]
     partes.append({"text": f"You are checking {len(arquivos)} images (in order, index 0..{len(arquivos) - 1}) for a Christian prayer video. "
                            "List ONLY the indexes of images with SEVERE, obvious problems a viewer would notice at once: a clearly deformed face, "
-                           "extra arms or heads, a badly mangled hand in the foreground, readable text or letters, or frightening/inappropriate content, or Jesus shown in a disrespectful, romantic or ambiguous way, with blood or wounds. "
+                           "extra arms or heads, a badly mangled hand in the foreground, readable text or letters, or frightening/inappropriate content. "
                            "Small imperfections are fine — most images should pass. "
                            'Return JSON only: {"ruins": [indexes]}'})
     corpo = {"contents": [{"role": "user", "parts": partes}],

@@ -290,6 +290,7 @@ def main():
     pasta = RAIZ / "saida" / f"longa_{data}"; tmp = pasta / "tmp"; tmp.mkdir(parents=True, exist_ok=True)
     r = roteiro(rnd); r["data"] = data; print("roteiro:", r["titulo"], sum(len(s["texto"].split()) for s in r["secoes"]), "palavras")
     import voz, trilha, profundidade
+    profundidade.VISUAL = "foto"   # a oração longa mantém o visual realista
     partes, secoes_t, t = [], [], 0.0
     for i, s in enumerate(r["secoes"]):
         a = tmp / f"voz{i}.wav"; voz.falar(s["texto"], a)
