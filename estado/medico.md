@@ -1,11 +1,11 @@
 # Boletim do robô médico — abraco-do-pai
-Atualizado em 19/12/2026 01:51 (Brasília)
+Atualizado em 19/12/2026 08:49 (Brasília)
 
 ## Próximos vídeos agendados no YouTube
-- (nenhum encontrado)
+- 19/12 20:00 — Oração contra a Ansiedade 🙏 #oração #deus #jesus #fé
 
 ## O que eu fiz agora
-- nada: estava tudo certo
+- rodei producao.yml de novo — falta o Short de 19/12 às 12:00 na agenda do YouTube
 
 ## Observações
 - nenhuma
