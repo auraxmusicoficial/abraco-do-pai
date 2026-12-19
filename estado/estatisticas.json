@@ -1,8 +1,8 @@
 {
  "canal": "Abraço Do Pai",
  "inscritos": "2350",
- "views_total": "144878",
- "videos": "167",
+ "views_total": "144884",
+ "videos": "168",
  "lista": [
   {
    "id": "Q8MVDeAhxfQ",
@@ -695,6 +695,26 @@
    "coment": 0
   },
   {
+   "id": "pgunVzhCJZQ",
+   "titulo": "Oração pela Família Hoje 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-19T11:39:05Z",
+   "status": "public",
+   "duracao": "PT1M11S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "rSe0iAkmMDc",
+   "titulo": "Oração contra a Ansiedade 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-19T11:22:11Z",
+   "status": "private",
+   "duracao": "PT1M13S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
    "id": "4lPk2zUJlUA",
    "titulo": "Oração por um Milagre — 12 Minutos de Fé",
    "publicado": "2026-12-01T21:30:09Z",
@@ -810,7 +830,7 @@
    "publicado": "2026-12-18T21:30:17Z",
    "status": "public",
    "duracao": "PT13M7S",
-   "views": 5,
+   "views": 16,
    "likes": 0,
    "coment": 0
   }
