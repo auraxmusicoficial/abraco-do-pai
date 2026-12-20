@@ -1,7 +1,7 @@
 {
  "canal": "Abraço Do Pai",
  "inscritos": "2350",
- "views_total": "144908",
+ "views_total": "144918",
  "videos": "171",
  "lista": [
   {
@@ -280,7 +280,7 @@
    "publicado": "2026-12-05T10:00:04Z",
    "status": "public",
    "duracao": "PT1M13S",
-   "views": 224,
+   "views": 225,
    "likes": 25,
    "coment": 2
   },
@@ -290,7 +290,7 @@
    "publicado": "2026-12-05T15:00:06Z",
    "status": "public",
    "duracao": "PT1M8S",
-   "views": 208,
+   "views": 210,
    "likes": 25,
    "coment": 0
   },
@@ -670,7 +670,7 @@
    "publicado": "2026-12-18T12:15:59Z",
    "status": "public",
    "duracao": "PT1M20S",
-   "views": 1,
+   "views": 0,
    "likes": 0,
    "coment": 0
   },
@@ -860,7 +860,7 @@
    "publicado": "2026-12-19T21:30:25Z",
    "status": "public",
    "duracao": "PT12M29S",
-   "views": 7,
+   "views": 8,
    "likes": 0,
    "coment": 0
   }
