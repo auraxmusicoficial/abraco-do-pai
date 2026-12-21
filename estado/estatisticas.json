@@ -1,8 +1,8 @@
 {
  "canal": "Abraço Do Pai",
  "inscritos": "2350",
- "views_total": "144919",
- "videos": "173",
+ "views_total": "144952",
+ "videos": "174",
  "lista": [
   {
    "id": "Q8MVDeAhxfQ",
@@ -710,8 +710,8 @@
    "publicado": "2026-12-19T23:00:14Z",
    "status": "public",
    "duracao": "PT1M13S",
-   "views": 0,
-   "likes": 0,
+   "views": 3,
+   "likes": 1,
    "coment": 0
   },
   {
@@ -720,8 +720,8 @@
    "publicado": "2026-12-20T11:47:48Z",
    "status": "public",
    "duracao": "PT1M9S",
-   "views": 0,
-   "likes": 0,
+   "views": 3,
+   "likes": 1,
    "coment": 0
   },
   {
@@ -730,6 +730,26 @@
    "publicado": "2026-12-20T23:00:20Z",
    "status": "public",
    "duracao": "PT1M21S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "oR49tySS9mY",
+   "titulo": "Oração pelos Filhos 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-21T14:05:45Z",
+   "status": "public",
+   "duracao": "PT1M16S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "CdOpk_0P490",
+   "titulo": "Oração de Consolo 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-21T13:44:42Z",
+   "status": "private",
+   "duracao": "PT1M9S",
    "views": 0,
    "likes": 0,
    "coment": 0
@@ -860,7 +880,17 @@
    "publicado": "2026-12-19T21:30:25Z",
    "status": "public",
    "duracao": "PT12M29S",
-   "views": 8,
+   "views": 9,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "u_ZNTPrqKZM",
+   "titulo": "Oração para Abrir os Caminhos – Encontre Portas Abertas na Sua Vida",
+   "publicado": "2026-12-21T20:55:32Z",
+   "status": "private",
+   "duracao": "PT13M21S",
+   "views": 0,
    "likes": 0,
    "coment": 0
   }
