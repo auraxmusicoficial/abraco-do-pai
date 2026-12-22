@@ -1,8 +1,8 @@
 {
  "canal": "Abraço Do Pai",
  "inscritos": "2350",
- "views_total": "144984",
- "videos": "176",
+ "views_total": "145025",
+ "videos": "177",
  "lista": [
   {
    "id": "Q8MVDeAhxfQ",
@@ -690,7 +690,7 @@
    "publicado": "2026-12-18T23:00:21Z",
    "status": "public",
    "duracao": "PT1M13S",
-   "views": 1,
+   "views": 0,
    "likes": 0,
    "coment": 0
   },
@@ -755,6 +755,26 @@
    "coment": 0
   },
   {
+   "id": "wGF19jF_76w",
+   "titulo": "Oração da Esperança 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-22T13:30:33Z",
+   "status": "public",
+   "duracao": "PT1M10S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
+   "id": "_sNa-_ePMEw",
+   "titulo": "Oração para Acalmar a Mente 🙏 #oração #deus #jesus #fé",
+   "publicado": "2026-12-22T13:15:42Z",
+   "status": "private",
+   "duracao": "PT1M12S",
+   "views": 0,
+   "likes": 0,
+   "coment": 0
+  },
+  {
    "id": "4lPk2zUJlUA",
    "titulo": "Oração por um Milagre — 12 Minutos de Fé",
    "publicado": "2026-12-01T21:30:09Z",
@@ -800,7 +820,7 @@
    "publicado": "2026-12-05T21:30:06Z",
    "status": "public",
    "duracao": "PT13M24S",
-   "views": 64,
+   "views": 65,
    "likes": 3,
    "coment": 4
   },
@@ -890,7 +910,7 @@
    "publicado": "2026-12-21T21:30:17Z",
    "status": "public",
    "duracao": "PT13M21S",
-   "views": 22,
+   "views": 30,
    "likes": 1,
    "coment": 0
   }
