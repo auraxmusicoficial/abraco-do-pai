@@ -53,8 +53,8 @@ def agenda():
         for t in (_em(datetime(2026, 12, 11).date(), 21, 0), _em(datetime(2026, 12, 13).date(), 21, 0)):
             out.append((t, "vídeo longo", "producao.yml", timedelta(hours=40)))
     else:
-        cfg = {"oracion-espanol": ([(10, 0), (23, 0)], (22, 0)), "daily-prayer": ([(9, 0), (22, 0)], (21, 0)),
-               "abraco-do-pai": ([(7, 0), (12, 0), (20, 0)], (18, 30))}.get(NOME)
+        cfg = {"oracion-espanol": ([(23, 0)], (22, 0)), "daily-prayer": ([(9, 0), (22, 0)], (21, 0)),
+               "abraco-do-pai": ([(7, 0), (20, 0)], (18, 30))}.get(NOME)   # 23/12/2026: menos postagens (Abraço: o das 12h é só nas redes)
         if cfg:
             shorts, longo = cfg
             for d in _dias(2):
@@ -63,6 +63,8 @@ def agenda():
                     t = _em(d, hh, mm); out.append((t, "Short", "producao.yml", max(t - pronto_shorts, timedelta(minutes=40))))
                 if NOME == "abraco-do-pai" and d.weekday() in (1, 3, 6):
                     continue   # terça, quinta e domingo a oração longa vira a live das 21h (não sobe como vídeo às 18h30)
+                if NOME == "oracion-espanol" and d.weekday() not in (0, 2, 4):
+                    continue   # 23/12/2026: oração longa só segunda, quarta e sexta
                 t = _em(d, *longo); out.append((t, "vídeo longo", "longa.yml", max(t - _em(d, 12, 30), timedelta(minutes=40))))
     return out
 
