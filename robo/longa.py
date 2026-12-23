@@ -396,6 +396,16 @@ def main():
     from youtube import enviar, capa as enviar_capa
     vid = enviar(video, r["titulo"][:100], desc, ["oração", "oração poderosa", r["nome_oracao"].lower(), "oração longa", "deus", "jesus", "fé"],
                  quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if os.environ.get("BUFFER_KEY"):   # também na página do Facebook (meta de 1 milhão em 30 dias, 23/12/2026)
+        try:
+            import redes
+            fb = redes.agendar_facebook(redes.hospedar(video, data, "longa.mp4"),
+                                        f"{r['titulo']} 🙏\n\n{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o de quem você quer "
+                                        f"abençoar.\n👍 Compartilhe com quem precisa.\n\n{tags_hash}",
+                                        quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+            r["_facebook"] = fb
+        except Exception as e:
+            print("AVISO Facebook (oração longa) falhou:", e)
     try:
         enviar_capa(vid, pasta / "capa.jpg")
     except Exception as e:

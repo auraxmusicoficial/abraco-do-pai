@@ -52,3 +52,35 @@ def agendar(url, legenda, titulo_tt, quando_utc_iso, capa_url=None):
         except Exception as e:
             print("Buffer falhou", rede, e)
     return ids
+
+
+def canal(servico):
+    """Id do canal do Buffer para um serviço (ex.: 'facebook'), se estiver conectado."""
+    try:
+        org = gql(MUT_ORG, {})["data"]["account"]["organizations"][0]["id"]
+        lista = gql('{ channels(input: {organizationId: "%s"}) { id service } }' % org, {})
+        return next((c["id"] for c in lista["data"]["channels"] if c["service"] == servico), None)
+    except Exception as e:
+        print("Buffer: não consegui listar os canais:", e)
+        return None
+
+
+MUT_ORG = "{ account { organizations { id } } }"
+
+
+def agendar_facebook(url, texto, quando_utc_iso):
+    """Oração longa como vídeo na página do Facebook (23/12/2026). Só funciona se a página estiver conectada no Buffer."""
+    cid = canal("facebook")
+    if not cid:
+        print("AVISO: a página do Facebook não está conectada no Buffer — oração longa não foi para o Facebook")
+        return None
+    inp = {"channelId": cid, "text": texto, "assets": [{"video": {"url": url}}], "metadata": {"facebook": {"type": "post"}},
+           "mode": "customScheduled", "dueAt": quando_utc_iso, "schedulingType": "automatic", "needsApproval": False}
+    try:
+        res = gql(MUT, {"input": inp})["data"]["createPost"]
+        if res["__typename"] == "PostActionSuccess":
+            print("oração longa agendada no Facebook"); return res["post"]["id"]
+        print("Buffer recusou facebook", res)
+    except Exception as e:
+        print("Buffer falhou facebook", e)
+    return None

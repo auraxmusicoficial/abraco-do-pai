@@ -61,7 +61,7 @@ def videos_banco(periodo, pasta, rnd, n=2):
     return achados
 
 
-def um_short(periodo, data, publicar=True):
+def um_short(periodo, data, publicar=True, youtube=True):
     saida = RAIZ / "saida" / f"{data}_{periodo}"; saida.mkdir(parents=True, exist_ok=True)
     rnd = random.Random(f"{data}{periodo}-abraco")   # sorteio próprio de cada canal (nunca igual entre canais)
     r = roteiro.criar(periodo)
@@ -99,8 +99,10 @@ def um_short(periodo, data, publicar=True):
             "noite": "oração da noite"}[periodo], "abraço do pai"]
     from youtube import enviar, ja_agendado
     from datetime import timezone
-    vid = enviar(video, titulo, desc, tags, quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    if capa_img:
+    vid = None
+    if youtube:
+        vid = enviar(video, titulo, desc, tags, quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if capa_img and vid:
         try:
             from youtube import capa
             capa(vid, capa_img)
@@ -108,7 +110,7 @@ def um_short(periodo, data, publicar=True):
             print("AVISO capa não enviada:", e)
     try:
         import playlists
-        if playlists.adicionar(vid, periodo):
+        if vid and playlists.adicionar(vid, periodo):
             salvar(EST / "playlist_feitos.json", sorted(set(ler(EST / "playlist_feitos.json", [])) | {vid}))
     except Exception as e:
         print("AVISO playlist falhou:", e)
@@ -145,11 +147,16 @@ def main():
     teste = len(sys.argv) > 1 and sys.argv[1] == "teste"
     data = datetime.now(BRT).strftime("%Y-%m-%d")
     feitos, erros = [], []
-    for periodo in (["noite"] if teste else ["manha", "noite"]):   # 2 Shorts por dia no teste de 18/12/2026 (antes eram 3)
+    # YouTube: 2 Shorts por dia (teste de 18/12/2026). Instagram/Facebook/TikTok: 3 por dia — o da tarde só nas redes (meta do
+    # Facebook: 1 milhão de visualizações em 30 dias, 23/12/2026)
+    for periodo in (["noite"] if teste else ["manha", "tarde", "noite"]):
+        so_redes = periodo == "tarde"
+        if so_redes and not os.environ.get("BUFFER_KEY"):
+            continue
         ja = [p for p in ler(EST / "publicacoes.json", []) if p["data"] == data and p["periodo"] == periodo]
         if ja and not teste:
             print("já feito:", periodo); continue
-        if not teste:   # trava 2: outra rodada do robô pode ter feito e ainda não salvo — confere direto no YouTube
+        if not teste and not so_redes:   # trava 2: outra rodada do robô pode ter feito e ainda não salvo — confere direto no YouTube
             hh, mm = map(int, HORARIOS[periodo].split(":"))
             alvo = datetime.strptime(data, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT).astimezone(timezone.utc)
             try:
@@ -159,7 +166,7 @@ def main():
             if existe:
                 print("já existe no YouTube para", periodo, ":", existe); continue
         try:
-            r, vid = um_short(periodo, data, publicar=not teste)
+            r, vid = um_short(periodo, data, publicar=not teste, youtube=not so_redes)
             feitos.append(f"{HORARIOS[periodo]} {r['titulo']}")
         except Exception:
             erros.append(periodo); traceback.print_exc()
