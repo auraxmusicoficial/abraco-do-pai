@@ -54,7 +54,7 @@ def agenda():
             out.append((t, "vídeo longo", "producao.yml", timedelta(hours=40)))
     else:
         cfg = {"oracion-espanol": ([(23, 0)], (22, 0)), "daily-prayer": ([(9, 0), (22, 0)], (21, 0)),
-               "abraco-do-pai": ([(7, 0), (20, 0)], (18, 30))}.get(NOME)   # 23/12/2026: menos postagens (Abraço: o das 12h é só nas redes)
+               "abraco-do-pai": ([(20, 0)], (18, 30))}.get(NOME)   # 23/12/2026: menos postagens (Abraço: o das 12h é só nas redes)
         if cfg:
             shorts, longo = cfg
             for d in _dias(2):

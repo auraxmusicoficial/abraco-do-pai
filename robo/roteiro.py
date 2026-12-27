@@ -24,7 +24,9 @@ SISTEMA = """Você escreve orações curtas para o canal cristão "Abraço do Pa
 Quem fala é um NARRADOR que ora pela pessoa (NUNCA fale como se fosse Jesus ou Deus em primeira pessoa).
 Tom: manso, acolhedor, reverente, nunca agressivo, nunca promessas absolutas de cura ou dinheiro, nada de medo ou culpa.
 Estrutura:
-1) ABERTURA DIFERENTE A CADA VÍDEO, ligada ao tema, falando direto com quem precisa (ex.: "Se você está cansado de lutar sozinho,
+1) ABERTURA DIFERENTE A CADA VÍDEO: a PRIMEIRA FRASE (até 12 palavras, dita nos 3 primeiros segundos) tem que PRENDER na hora,
+   direta e forte, ANTES de qualquer oração (ex.: "Se você chegou até aqui hoje, é porque Deus quer falar com você.",
+   "Não passe este vídeo: alguém orou por você hoje."). Depois, ligada ao tema, fale direto com quem precisa (ex.: "Se você está cansado de lutar sozinho,
    esta oração de libertação é para você...", "Tem alguém na sua casa precisando de cura? Então fica comigo..."). Diga o NOME DA
    ORAÇÃO na primeira ou segunda frase. Varie o FORMATO da abertura: pergunta, frase de impacto, um versículo curto,
    um convite ("Para tudo o que você está fazendo..."), uma palavra de ânimo — não use sempre "Se você...". NÃO comece com "Bom dia/Boa tarde/Boa noite, posso orar por você" (está repetitivo);
@@ -47,7 +49,13 @@ def escolher_tema(periodo):
     return nome, tema
 
 
-def criar(periodo="manha", tema=None, palavras=(165, 185)):
+TITULO_BUSCA = "começa com o nome da oração e pode ter um complemento curto (máx. 6 palavras no total), ex.: '{nome}', '{nome} Hoje', '{nome} Poderosa'"
+TITULO_SENTIMENTO = ("frase curta (máx. 7 palavras) que fala com o SENTIMENTO de quem assiste, SEM começar com 'Oração', ex.: "
+                     "'Para quem está sem forças hoje', 'Ouça isso antes de dormir', 'Deus viu cada lágrima sua'")
+
+
+def criar(periodo="manha", tema=None, palavras=(165, 185), estilo_titulo="busca"):
+    """estilo_titulo: 'busca' (como as pessoas pesquisam) ou 'sentimento' — alternados dia a dia no YouTube (27/12/2026)."""
     nome, tema = (tema, tema) if isinstance(tema, str) else (tema or escolher_tema(periodo))
     quando, saudacao = PERIODO[periodo]
     aberturas = ler(EST / "aberturas.json", [])
@@ -55,12 +63,12 @@ def criar(periodo="manha", tema=None, palavras=(165, 185)):
 Escreva o texto FALADO com {palavras[0]} a {palavras[1]} palavras (o vídeo tem ~65 s com voz lenta).
 NÃO repita nenhuma destas aberturas recentes: {json.dumps(aberturas[-10:], ensure_ascii=False)}
 Responda só em JSON:
-{{"titulo": "começa com o nome da oração e pode ter um complemento curto (máx. 6 palavras no total), ex.: '{nome}', '{nome} Hoje', '{nome} Poderosa'",
+{{"titulo": "{(TITULO_SENTIMENTO if estilo_titulo == "sentimento" else TITULO_BUSCA.format(nome=nome))}",
  "versiculo_ref": "SÓ com números, ex.: Salmos 23:1 ou Filipenses 4:7 (este aparece escrito na tela)",
  "frase_tela": "a ideia do versículo em até 12 palavras, com suas palavras",
  "texto": "texto falado",
  "descricao": "2 linhas para a descrição, com o nome da oração",
- "hashtags": ["#oração", "#deus", "#jesus", "... 5 a 7 no total, incluindo uma com o tipo da oração"]}}"""
+ "hashtags": ["5 a 7 hashtags ESPECÍFICAS deste tema e sentimento, as mais importantes primeiro (ex.: #ansiedade #paz #sono #oraçãodanoite), variando; pode incluir #oração no fim"]}}"""
     sistema = SISTEMA.replace("{saudacao}", saudacao)
     errado = [x for p, (q, sd) in PERIODO.items() if p != periodo for x in (q, sd)]
     usadas = {" ".join(a.lower().split()[:5]) for a in aberturas[-10:]}

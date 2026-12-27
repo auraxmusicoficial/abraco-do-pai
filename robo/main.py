@@ -64,7 +64,8 @@ def videos_banco(periodo, pasta, rnd, n=2):
 def um_short(periodo, data, publicar=True, youtube=True):
     saida = RAIZ / "saida" / f"{data}_{periodo}"; saida.mkdir(parents=True, exist_ok=True)
     rnd = random.Random(f"{data}{periodo}-abraco")   # sorteio próprio de cada canal (nunca igual entre canais)
-    r = roteiro.criar(periodo)
+    estilo = "sentimento" if (youtube and datetime.now(BRT).toordinal() % 2) else "busca"   # alterna dia a dia (27/12/2026)
+    r = roteiro.criar(periodo, estilo_titulo=estilo)
     r["data"] = data
     salvar(saida / "roteiro.json", r)
     voz.falar(r["texto"], saida / "voz.wav")
@@ -91,7 +92,8 @@ def um_short(periodo, data, publicar=True, youtube=True):
     if quando < datetime.now(BRT) + timedelta(minutes=20):
         quando = datetime.now(BRT) + timedelta(minutes=25)
     tags_hash = " ".join(h if h.startswith("#") else "#" + h for h in r.get("hashtags", []))
-    titulo = f"{r['titulo']} 🙏 {FIXAS}"[:100]
+    temas_h = [h for h in tags_hash.split() if h.lower() not in ("#oração", "#oracao", "#deus", "#jesus", "#fé", "#fe")][:2]
+    titulo = f"{r['titulo']} 🙏 {' '.join(temas_h) or FIXAS}"[:100]   # hashtags do tema no título, não o bloco fixo (27/12/2026)
     desc = (f"{r.get('descricao', '')}\n\n🙏 Escreva nos comentários o seu nome e o nome de quem você quer abençoar.\n"
             f"👍 Curta e compartilhe com quem precisa desta oração.\n🔔 Siga e inscreva-se no canal para receber uma oração todos os dias.\n\n"
             f"📖 {r.get('versiculo_ref', '')}\n\n{ebooks.bloco_descricao(r)}\n\n{tags_hash} {FIXAS}")
@@ -140,9 +142,9 @@ def um_short(periodo, data, publicar=True, youtube=True):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "roteiro":   # só testa o texto (não gasta imagem, não publica)
-        for per in ("manha", "tarde", "noite"):
-            r = roteiro.criar(per)
-            print(f"\n=== {per} | {r['nome_oracao']}\nTÍTULO: {r['titulo']}\nPALAVRAS: {len(r['texto'].split())}\nTEXTO: {r['texto']}")
+        for per, est in (("manha", "busca"), ("noite", "sentimento")):
+            r = roteiro.criar(per, estilo_titulo=est)
+            print(f"\n=== {per} | {r['nome_oracao']}\nTÍTULO: {r['titulo']} | {r.get('hashtags')}\nPALAVRAS: {len(r['texto'].split())}\nTEXTO: {r['texto']}")
         return
     teste = len(sys.argv) > 1 and sys.argv[1] == "teste"
     data = datetime.now(BRT).strftime("%Y-%m-%d")
@@ -150,7 +152,7 @@ def main():
     # YouTube: 2 Shorts por dia (teste de 18/12/2026). Instagram/Facebook/TikTok: 3 por dia — o da tarde só nas redes (meta do
     # Facebook: 1 milhão de visualizações em 30 dias, 23/12/2026)
     for periodo in (["noite"] if teste else ["manha", "tarde", "noite"]):
-        so_redes = periodo == "tarde"
+        so_redes = periodo != "noite"   # 27/12/2026: YouTube só 1 Short por dia (20h); manhã e tarde só nas redes
         if so_redes and not os.environ.get("BUFFER_KEY"):
             continue
         ja = [p for p in ler(EST / "publicacoes.json", []) if p["data"] == data and p["periodo"] == periodo]
