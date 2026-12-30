@@ -1,11 +1,12 @@
 # Boletim do robô médico — abraco-do-pai
-Atualizado em 30/12/2026 10:59 (Brasília)
+Atualizado em 30/12/2026 17:38 (Brasília)
 
 ## Próximos vídeos agendados no YouTube
-- (nenhum encontrado)
+- 30/12 18:30 — Oração pela Vida Financeira | Alívio nas Dívidas e Esperança
+- 30/12 20:00 — Oração para Dormir em Paz 🙏 #sono #paz
 
 ## O que eu fiz agora
-- rodei producao.yml de novo — falta o Short de 30/12 às 20:00 na agenda do YouTube
+- nada: estava tudo certo
 
 ## Observações
 - nenhuma
