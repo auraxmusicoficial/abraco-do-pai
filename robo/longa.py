@@ -97,7 +97,7 @@ def aprovar(itens, pasta):
 def roteiro(rnd):
     """Escreve seção por seção (pedir tudo de uma vez sai curto demais)."""
     import roteiro as rt
-    nome, tema = rnd.choice(rt.ORACOES)
+    nome, tema = rt.especial() or rnd.choice(rt.ORACOES)
     base = (f'Oração longa do canal cristão "Abraço do Pai" (YouTube, ~12 minutos), português do Brasil. Nome da oração: "{nome}" '
             f"(foco principal: {tema}). Quem fala é um NARRADOR que ora pela pessoa (NUNCA em primeira pessoa como Jesus ou Deus). "
             "Tom manso, acolhedor, reverente; sem promessas absolutas; frases curtas com pausas (use reticências ...). Sem emojis.")

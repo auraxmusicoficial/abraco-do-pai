@@ -41,6 +41,8 @@ Frases curtas, com pausas (use reticências ... ). Sem emojis no texto falado.""
 
 
 def escolher_tema(periodo):
+    if especial():
+        return especial()
     usados = ler(EST / "temas_usados.json", [])
     base = NOITE + [o for o in ORACOES if "Medo" in o[0] or "Ansiedade" in o[0] or "Consolo" in o[0]] if periodo == "noite" else ORACOES
     livres = [o for o in base if o[0] not in usados[-14:]] or base
@@ -109,3 +111,14 @@ Responda só em JSON:
 if __name__ == "__main__":
     import sys
     print(json.dumps(criar(sys.argv[1] if len(sys.argv) > 1 else "manha"), ensure_ascii=False, indent=1))
+
+
+# 30/12/2026: datas especiais (só nesses dias; depois volta ao normal sozinho)
+ESPECIAIS = {"12-31": ("Oração de Fim de Ano", "agradecer a Deus por tudo o que viveu neste ano, entregar a Ele as dores e as perdas, e se despedir do ano em paz"),
+             "01-01": ("Oração para Começar o Ano Novo", "começar o ano novo com fé, paz, amor, alegria, saúde, realizações e a luz de Deus em cada dia")}
+
+
+def especial():
+    from datetime import datetime
+    from comum import BRT
+    return ESPECIAIS.get(datetime.now(BRT).strftime("%m-%d"))
