@@ -1,10 +1,12 @@
 {
- "dia": "2026-12-30",
+ "dia": "2026-12-31",
  "despachos": {
   "producao.yml": 1
  },
  "tratados": [],
- "faltando": {},
+ "faltando": {
+  "falta:Short:2026-12-31T23:00:00+00:00": "2026-12-31T12:06:37.994533+00:00"
+ },
  "assinaturas": {},
  "alertados": {}
 }
