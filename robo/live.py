@@ -17,8 +17,12 @@ CONTAINER = os.environ.get("SNAP_CONTAINER", "35706c10-86be-4156-8b43-408f53c0c1
 SNAP_URL = "https://abraco-live.containers.snapdeploy.app/"
 
 
+FIM_LIVES = "2027-02-01"   # 31/12/2026: o plano grátis do SnapDeploy acaba em 01/02/2027 → a partir daí, sem lives;
+                           # nesses dias sai a oração longa comum (18h30), como nos outros dias. Para voltar, é só mudar esta data.
+
+
 def dia_de_live(data):
-    return datetime.strptime(data, "%Y-%m-%d").weekday() in DIAS
+    return data < FIM_LIVES and datetime.strptime(data, "%Y-%m-%d").weekday() in DIAS
 
 
 def yt(metodo, caminho, dados=None):

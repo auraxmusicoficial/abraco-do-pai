@@ -61,7 +61,7 @@ def agenda():
                 pronto_shorts = _em(d, 6, 30)     # a produção do dia roda de madrugada
                 for hh, mm in shorts:
                     t = _em(d, hh, mm); out.append((t, "Short", "producao.yml", max(t - pronto_shorts, timedelta(minutes=40))))
-                if NOME == "abraco-do-pai" and d.weekday() in (1, 3, 6):
+                if NOME == "abraco-do-pai" and d.weekday() in (1, 3, 6) and d.strftime("%Y-%m-%d") < "2027-02-01":
                     continue   # terça, quinta e domingo a oração longa vira a live das 21h (não sobe como vídeo às 18h30)
                 if NOME == "oracion-espanol" and d.weekday() not in (0, 2, 4):
                     continue   # 23/12/2026: oração longa só segunda, quarta e sexta
