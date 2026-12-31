@@ -1,11 +1,11 @@
 # Boletim do robô médico — abraco-do-pai
-Atualizado em 31/12/2026 09:06 (Brasília)
+Atualizado em 31/12/2026 16:46 (Brasília)
 
 ## Próximos vídeos agendados no YouTube
-- (nenhum encontrado)
+- 31/12 20:00 — Despeça o ano em paz 🙏 #fimdeano #paz
 
 ## O que eu fiz agora
-- rodei producao.yml de novo — falta o Short de 31/12 às 20:00 na agenda do YouTube
+- nada: estava tudo certo
 
 ## Observações
 - nenhuma
