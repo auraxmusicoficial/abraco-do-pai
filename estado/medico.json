@@ -1,11 +1,12 @@
 {
  "dia": "2027-01-01",
  "despachos": {
-  "producao.yml": 1
+  "producao.yml": 1,
+  "longa.yml": 1
  },
  "tratados": [],
  "faltando": {
-  "falta:Short:2027-01-01T23:00:00+00:00": "2027-01-01T09:36:15.415063+00:00"
+  "falta:vídeo longo:2027-01-01T21:30:00+00:00": "2027-01-01T18:03:52.903156+00:00"
  },
  "assinaturas": {},
  "alertados": {}
