@@ -1,9 +1,6 @@
 {
- "dia": "2027-01-01",
- "despachos": {
-  "producao.yml": 1,
-  "longa.yml": 1
- },
+ "dia": "2027-01-02",
+ "despachos": {},
  "tratados": [],
  "faltando": {},
  "assinaturas": {},
